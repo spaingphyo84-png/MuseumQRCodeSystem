@@ -14,6 +14,9 @@ logs/
 # Docker
 *.pid
 
+# Docs (do not publish)
+docs/
+
 # Local data / uploads (do not commit real user uploads)
 public/uploads/*
 !public/uploads/.gitkeep

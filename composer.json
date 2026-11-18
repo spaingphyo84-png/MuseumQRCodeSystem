@@ -1,0 +1,8 @@
+{
+  "name": "museum/qr-scan",
+  "description": "Intranet QR‑code system for museum exhibits",
+  "require": {
+    "php": ">=8.2",
+    "endroid/qr-code": "^4.6"
+  }
+}

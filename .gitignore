@@ -1,0 +1,46 @@
+# Environment / secrets
+.env
+.env.*
+!.env.example
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+logs/
+
+# Docker
+*.pid
+
+# Local data / uploads (do not commit real user uploads)
+public/uploads/*
+!public/uploads/.gitkeep
+!public/uploads/.htaccess
+
+# Backups/dumps
+*.sql
+!schema.sql
+*.sql.gz
+*.dump
+*.tar.gz
+*.zip
+backups/
+dump/
+dumps/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# PHP/Composer (keep vendor? usually committed in some PHP apps; here vendor exists and composer.lock exists—do not ignore by default)
+# If you want to ignore vendor, uncomment:
+# /vendor/
+
+# Temporary
+tmp/
+temp/
+/tmp/

@@ -1,0 +1,11 @@
+# Strict PHP Rule
+# Enforces that every PHP source file starts with the strict types declaration.
+# This rule runs automatically on each `write_file` or `edit_file` operation.
+
+rule EnforceStrictTypes {
+    when FileExtension == ".php" {
+        if !FileContent.startsWith("<?php declare(strict_types=1);") {
+            abort "All PHP files must begin with <?php declare(strict_types=1);"
+        }
+    }
+}

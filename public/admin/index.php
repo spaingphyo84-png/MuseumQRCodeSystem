@@ -1,0 +1,118 @@
+<?php declare(strict_types=1);
+require __DIR__ . '/lib/auth.php';
+require_login('admin');
+
+$pdo = new PDO(
+    "mysql:host=$DB_HOST;dbname=$DB_NAME;charset=utf8mb4",
+    $DB_USER,
+    $DB_PASS,
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+06:30'"]
+);
+
+function time_ago(?string $timestamp): string
+{
+    if ($timestamp === null || $timestamp === '') {
+        return '—';
+    }
+    $t = strtotime($timestamp);
+    if ($t === false) {
+        return '—';
+    }
+    $diff = time() - $t;
+    if ($diff < 60) {
+        return t('time.just_now');
+    }
+    if ($diff < 3600) {
+        return t('time.minutes', ['n' => (int)floor($diff / 60)]);
+    }
+    if ($diff < 86400) {
+        return t('time.hours', ['n' => (int)floor($diff / 3600)]);
+    }
+    if ($diff < 604800) {
+        return t('time.days', ['n' => (int)floor($diff / 86400)]);
+    }
+    return date('j M Y', $t);
+}
+
+$exhibitCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibits')->fetchColumn();
+$imageCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibit_images')->fetchColumn();
+$lastUpdated = $pdo->query('SELECT MAX(updated_at) FROM exhibits')->fetchColumn();
+
+$recent = $pdo->query(
+    'SELECT a.action, a.exhibit_name, a.exhibit_id, a.timestamp, u.username
+     FROM audit_log a
+     LEFT JOIN users u ON u.id = a.user_id
+     ORDER BY a.id DESC
+     LIMIT 6'
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$actionKey = ['create' => 'action.create', 'update' => 'action.update', 'delete' => 'action.delete'];
+$actionClass = ['create' => 'success', 'update' => 'warning', 'delete' => 'danger'];
+
+$pageTitle = t('nav.dashboard');
+$active = 'dashboard';
+require __DIR__ . '/lib/_header.php';
+?>
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+    <h1 class="mb-0"><?= htmlspecialchars(t('nav.dashboard')) ?></h1>
+    <span class="muted"><?= htmlspecialchars(t('dash.welcome', ['name' => (string)($_SESSION['username'] ?? '')])) ?></span>
+</div>
+
+<div class="row g-3 mb-4">
+    <div class="col-sm-6 col-lg-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label"><?= htmlspecialchars(t('dash.exhibits')) ?></span>
+                <span class="stat-value"><?= $exhibitCount ?></span>
+                <span class="stat-note"><?= htmlspecialchars(t('dash.exhibits_note')) ?></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label"><?= htmlspecialchars(t('dash.images')) ?></span>
+                <span class="stat-value"><?= $imageCount ?></span>
+                <span class="stat-note"><?= htmlspecialchars(t('dash.images_note')) ?></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-4">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label"><?= htmlspecialchars(t('dash.last_change')) ?></span>
+                <span class="stat-value stat-value-sm"><?= htmlspecialchars(time_ago($lastUpdated === false ? null : (string)$lastUpdated)) ?></span>
+                <span class="stat-note"><?= htmlspecialchars(t('dash.last_change_note')) ?></span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <h2 class="card-title h5"><?= htmlspecialchars(t('dash.recent')) ?></h2>
+        <?php if ($recent === []): ?>
+            <p class="text-body-secondary mb-0"><?= htmlspecialchars(t('dash.no_activity')) ?></p>
+        <?php else: ?>
+            <ul class="list-group list-group-flush">
+                <?php foreach ($recent as $entry): ?>
+                    <?php
+                    $action = (string)$entry['action'];
+                    $badge = $actionClass[$action] ?? 'secondary';
+                    ?>
+                    <li class="list-group-item d-flex align-items-center gap-2 px-0 bg-transparent">
+                        <span class="badge text-bg-<?= $badge ?>"><?= htmlspecialchars(t($actionKey[$action] ?? 'action.update')) ?></span>
+                        <?php if (!empty($entry['exhibit_id'])): ?>
+                            <a href="exhibits.php?edit=<?= (int)$entry['exhibit_id'] ?>"><?= htmlspecialchars((string)$entry['exhibit_name']) ?></a>
+                        <?php else: ?>
+                            <span><?= htmlspecialchars((string)$entry['exhibit_name']) ?></span>
+                        <?php endif; ?>
+                        <span class="muted"><?= htmlspecialchars(t('dash.by', ['name' => (string)($entry['username'] ?? '')])) ?></span>
+                        <span class="activity-time ms-auto"><?= htmlspecialchars(time_ago((string)$entry['timestamp'])) ?></span>
+                    </li>
+                <?php endforeach; ?>
+            </ul>
+        <?php endif; ?>
+    </div>
+</div>
+<?php require __DIR__ . '/lib/_footer.php'; ?>

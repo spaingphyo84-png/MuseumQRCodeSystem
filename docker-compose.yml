@@ -1,0 +1,60 @@
+# QR Scan — local demo stack.
+#
+#   docker compose up -d --build          # start app + database
+#   docker compose --profile tunnel up -d # also expose it on a public URL
+#
+# See docs/deployment-docker.md for the full walkthrough.
+services:
+  db:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-rootpass123}
+      MYSQL_DATABASE: ${DB_NAME:-digital_museum}
+      MYSQL_USER: ${DB_USER:-qruser}
+      MYSQL_PASSWORD: ${DB_PASS:-qrpass123}
+      TZ: Asia/Yangon
+    volumes:
+      - db_data:/var/lib/mysql
+      - ./schema.sql:/docker-entrypoint-initdb.d/10-schema.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_HOST: db
+      DB_NAME: ${DB_NAME:-digital_museum}
+      DB_USER: ${DB_USER:-qruser}
+      DB_PASS: ${DB_PASS:-qrpass123}
+      # Public URL used inside generated QR codes. Set this to your tunnel URL
+      # (e.g. https://xxxx.trycloudflare.com) so the QR codes resolve.
+      APP_BASE_URL: ${APP_BASE_URL:-http://localhost:8080}
+      TZ: Asia/Yangon
+    ports:
+      - "${APP_PORT:-8080}:80"
+    volumes:
+      # Uploaded images + generated QR PNGs persist across rebuilds.
+      - uploads:/var/www/html/public/uploads
+
+  # Public demo URL via Cloudflare Tunnel. Off by default; enable with
+  #   docker compose --profile tunnel up -d
+  # The URL is printed in the logs:  docker compose logs tunnel
+  tunnel:
+    image: cloudflare/cloudflared:latest
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: tunnel --no-autoupdate --url http://app:80
+    depends_on:
+      - app
+
+volumes:
+  db_data:
+  uploads:

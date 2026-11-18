@@ -1,0 +1,15 @@
+Options -Indexes
+
+<FilesMatch "^(config\.php|schema\.sql|composer\.(json|lock))$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "\.(sql|log|ini|sh)$">
+    Require all denied
+</FilesMatch>
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>
+
+RedirectMatch 404 ^/(scripts|vendor|rules)(/|$)

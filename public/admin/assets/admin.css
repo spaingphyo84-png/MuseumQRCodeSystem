@@ -1,0 +1,615 @@
+/* Museum Admin – brand layer over self-hosted Bootstrap 5.
+   Loaded after bootstrap.min.css so these rules win. */
+
+/* Latin is served by Cormorant Garamond (headings) / Inter (body); Myanmar
+   glyphs fall through to Noto Serif Myanmar / Noto Sans Myanmar because the
+   latin faces carry no Myanmar glyphs. Noto Sans Myanmar is used (not Padauk)
+   because its x-height matches Inter, so Myanmar and English text read the
+   same size and weight. */
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../../assets/fonts/cormorant-garamond-600-latin.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Inter";
+  src: url("../../assets/fonts/inter-latin.woff2") format("woff2");
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Noto Serif Myanmar";
+  src: url("../../assets/fonts/noto-serif-myanmar-600-myanmar.woff2") format("woff2");
+  font-weight: 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1000-109F, U+200C-200D, U+25CC, U+A92E, U+A9E0-A9FE,
+    U+AA60-AA7F, U+116D0-116E3;
+}
+@font-face {
+  font-family: "Noto Sans Myanmar";
+  src: url("../../assets/fonts/noto-sans-myanmar-myanmar.woff2") format("woff2");
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+1000-109F, U+200C-200D, U+25CC, U+A92E, U+A9E0-A9FE,
+    U+AA60-AA7F, U+116D0-116E3;
+}
+
+:root {
+  --museum-bg: #f5f0e6;
+  --museum-card: #fbf8f1;
+  --museum-gold: #d4af37;
+  --museum-gold-deep: #7a5c12;
+  --museum-ink: #2c2c2c;
+  --museum-muted: #6b6257;
+  --museum-border: rgba(122, 92, 18, 0.22);
+
+  /* Bootstrap theme overrides */
+  --bs-body-bg: var(--museum-bg);
+  --bs-body-color: var(--museum-ink);
+  --bs-body-font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+  --bs-font-sans-serif: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+  --bs-border-color: var(--museum-border);
+  --bs-border-color-translucent: var(--museum-border);
+  --bs-primary: var(--museum-gold-deep);
+  --bs-primary-rgb: 122, 92, 18;
+  --bs-link-color: var(--museum-gold-deep);
+  --bs-link-color-rgb: 122, 92, 18;
+  --bs-link-hover-color: #63490e;
+  --bs-card-bg: var(--museum-card);
+  --bs-card-border-color: var(--museum-border);
+  --bs-modal-bg: var(--museum-card);
+  --bs-secondary-bg: var(--museum-card);
+  --bs-tertiary-bg: #f0e9db;
+  --bs-emphasis-color: var(--museum-ink);
+  /* Bootstrap hardcodes default blue in a few places; theme them to brand gold */
+  --bs-dropdown-link-active-bg: var(--museum-gold-deep);
+  --bs-dropdown-link-active-color: #fff;
+  --bs-form-check-input-checked-bg-color: var(--museum-gold-deep);
+  --bs-form-check-input-checked-border-color: var(--museum-gold-deep);
+
+  /* Shared type scale: Myanmar is ~8% smaller so tall stacked glyphs read the
+     same weight as Latin. Every heading multiplies its size by this. */
+  --fs-scale: 1;
+}
+
+html[lang="mm"] {
+  --fs-scale: 0.92;
+}
+
+body {
+  font-family: var(--bs-body-font-family);
+}
+
+/* The decorative serif is only for large page titles, where it stays legible.
+   Cards, sections, modals and every other UI label use the UI sans so nothing
+   small is thin or hard to read. */
+h1, .h1 {
+  font-family: "Cormorant Garamond", "Noto Serif Myanmar", serif;
+  font-weight: 600;
+}
+h2, h3, h4, h5, h6, .h2, .h3, .h4, .h5, .h6,
+.modal-title, .card-title, .navbar-brand {
+  font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+  font-weight: 600;
+}
+
+/* One explicit scale for both languages (replaces Bootstrap's oversized
+   defaults + ad-hoc Myanmar overrides). */
+h1, .h1 { font-size: calc(2rem * var(--fs-scale)); }
+h2, .h2 { font-size: calc(1.5rem * var(--fs-scale)); }
+h3, .h3 { font-size: calc(1.3rem * var(--fs-scale)); }
+h4, .h4 { font-size: calc(1.15rem * var(--fs-scale)); }
+h5, .h5 { font-size: calc(1.05rem * var(--fs-scale)); }
+h6, .h6 { font-size: calc(1rem * var(--fs-scale)); }
+.card-title { font-size: calc(1.05rem * var(--fs-scale)); }
+.modal-title { font-size: calc(1.2rem * var(--fs-scale)); }
+
+.muted {
+  color: var(--museum-muted);
+}
+
+/* ---------- Bootstrap brand retheme ---------- */
+.btn-primary {
+  --bs-btn-bg: var(--museum-gold-deep);
+  --bs-btn-border-color: var(--museum-gold-deep);
+  --bs-btn-hover-bg: #63490e;
+  --bs-btn-hover-border-color: #63490e;
+  --bs-btn-active-bg: #63490e;
+  --bs-btn-active-border-color: #63490e;
+  --bs-btn-disabled-bg: var(--museum-gold-deep);
+  --bs-btn-disabled-border-color: var(--museum-gold-deep);
+}
+
+.btn-outline-secondary {
+  --bs-btn-color: var(--museum-gold-deep);
+  --bs-btn-border-color: var(--museum-border);
+  --bs-btn-hover-bg: rgba(122, 92, 18, 0.08);
+  --bs-btn-hover-border-color: var(--museum-border);
+  --bs-btn-hover-color: var(--museum-gold-deep);
+  --bs-btn-active-bg: rgba(122, 92, 18, 0.14);
+  --bs-btn-active-border-color: var(--museum-border);
+  --bs-btn-active-color: var(--museum-gold-deep);
+}
+
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--museum-gold-deep);
+  box-shadow: 0 0 0 0.25rem rgba(212, 175, 55, 0.3);
+}
+
+.form-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--museum-muted);
+}
+
+.table > :not(caption) > * > * {
+  background-color: transparent;
+}
+
+.table thead th {
+  font-size: 0.78rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--museum-muted);
+}
+
+/* ---------- App shell / sidebar ---------- */
+.app {
+  display: flex;
+  align-items: stretch;
+  min-height: 100vh;
+}
+
+.sidebar {
+  flex: 0 0 264px;
+  width: 264px;
+  position: sticky;
+  top: 0;
+  align-self: flex-start;
+  height: 100vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  padding: 1.1rem 0.9rem;
+  background: var(--museum-card);
+  border-right: 1px solid var(--museum-border);
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.45rem;
+  padding: 0.2rem 0.35rem;
+  color: var(--museum-ink);
+  text-decoration: none;
+}
+
+.brand-logo {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.side-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin-top: 0.35rem;
+}
+
+.side-nav a,
+.side-nav button {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  width: 100%;
+  padding: 0.55rem 0.7rem;
+  border: 0;
+  background: transparent;
+  border-radius: 8px;
+  color: var(--museum-muted);
+  text-decoration: none;
+  font: inherit;
+  font-weight: 600;
+  font-size: 0.95rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.side-nav a:hover,
+.side-nav button:hover {
+  background: rgba(122, 92, 18, 0.08);
+  color: var(--museum-gold-deep);
+}
+
+.side-nav a.active {
+  background: var(--museum-gold-deep);
+  color: #fff;
+}
+
+.ico {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
+
+/* ---------- Topbar (lang switch + logout) ---------- */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-bottom: 0.8rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--museum-border);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.who-name {
+  font-size: 0.9rem;
+  color: var(--museum-muted);
+}
+
+.lang-dropdown .btn .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.topbar .btn .ico {
+  width: 14px;
+  height: 14px;
+  margin-right: 0.15rem;
+}
+
+.inline {
+  display: inline;
+  margin: 0;
+}
+
+/* ---------- Layout ---------- */
+.wrap {
+  flex: 1;
+  min-width: 0;
+  max-width: 1080px;
+  margin: 0 auto;
+  padding: 1.75rem 1.5rem 3rem;
+}
+
+.wrap-plain {
+  padding-top: 0;
+  padding-bottom: 0;
+}
+
+@media (max-width: 820px) {
+  .app {
+    flex-direction: column;
+  }
+  .sidebar {
+    position: static;
+    height: auto;
+    width: auto;
+    flex: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 0.5rem;
+    overflow-x: auto;
+    border-right: 0;
+    border-bottom: 1px solid var(--museum-border);
+  }
+  .side-nav {
+    flex-direction: row;
+    margin-top: 0;
+  }
+  .side-nav a,
+  .side-nav button {
+    white-space: nowrap;
+    width: auto;
+  }
+  .brand {
+    align-items: center;
+  }
+  .brand-logo {
+    height: 40px;
+    width: auto;
+  }
+  .topbar {
+    margin-bottom: 1rem;
+  }
+}
+
+/* ---------- Dashboard ---------- */
+.stat-card .stat-label {
+  display: block;
+  font-size: 0.82rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--museum-muted);
+}
+
+.stat-card .stat-value {
+  display: block;
+  margin-top: 0.35rem;
+  font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+  font-weight: 600;
+  font-size: calc(1.9rem * var(--fs-scale));
+  line-height: 1.1;
+}
+
+.stat-card .stat-value.stat-value-sm {
+  font-size: calc(1.2rem * var(--fs-scale));
+}
+
+.stat-card .stat-note {
+  display: block;
+  margin-top: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--museum-muted);
+}
+
+.activity-time {
+  font-size: 0.85rem;
+  color: var(--museum-muted);
+  white-space: nowrap;
+}
+
+/* ---------- Form language tabs ---------- */
+/* Language tabs, matching the visitor page style */
+.form-lang-switch {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 1.4rem;
+  margin-bottom: 1.25rem;
+}
+
+.form-lang-switch button {
+  border: 0;
+  background: transparent;
+  color: var(--museum-muted);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  min-height: 2.25rem;
+  display: inline-flex;
+  align-items: center;
+  padding: 0.15rem 0;
+  cursor: pointer;
+  transition:
+    color 0.2s,
+    box-shadow 0.2s;
+}
+
+.form-lang-switch button:hover:not(.active) {
+  color: var(--museum-ink);
+}
+
+.form-lang-switch button.active {
+  color: var(--museum-gold-deep);
+  box-shadow: inset 0 -2px 0 var(--museum-gold-deep);
+}
+
+/* Myanmar glyphs render larger than Latin at the same size — shrink mm placeholders */
+.admin-form[data-active-lang="mm"] .form-control::placeholder {
+  font-size: 0.78em;
+}
+
+html[lang="mm"] #customAttrs input::placeholder {
+  font-size: 0.78em;
+}
+
+.admin-form[data-active-lang="en"] [data-form-lang="mm"],
+.admin-form[data-active-lang="mm"] [data-form-lang="en"],
+.admin-form[data-active-lang="en"] [data-lang-label="mm"],
+.admin-form[data-active-lang="mm"] [data-lang-label="en"] {
+  display: none;
+}
+
+.attr-remove {
+  line-height: 1;
+  padding-top: 0.2rem;
+  padding-bottom: 0.2rem;
+}
+
+/* ---------- Image list (edit form) ---------- */
+.image-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.5rem 0;
+  border-bottom: 1px solid var(--museum-border);
+}
+
+.image-row.dragging {
+  opacity: 0.45;
+}
+
+.image-row.to-remove {
+  opacity: 0.4;
+}
+
+.image-row .drag-handle {
+  cursor: grab;
+  color: var(--museum-muted);
+  font-size: 1.1rem;
+  line-height: 1;
+  user-select: none;
+}
+
+.image-row img {
+  height: 56px;
+  width: 56px;
+  object-fit: cover;
+  border-radius: 6px;
+  border: 1px solid var(--museum-border);
+  pointer-events: none;
+}
+
+.image-row .file-name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.85rem;
+  color: var(--museum-muted);
+  word-break: break-all;
+}
+
+.new-image-previews {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 0.5rem;
+}
+
+.new-image-item {
+  position: relative;
+  width: 88px;
+}
+
+.new-image-item img {
+  display: block;
+  width: 88px;
+  height: 66px;
+  object-fit: cover;
+  border: 1px solid var(--museum-border);
+  border-radius: 4px;
+  background: #fff;
+}
+
+.new-image-name {
+  display: block;
+  font-size: 0.68rem;
+  color: var(--museum-muted);
+  margin-top: 0.15rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.new-image-remove {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  border: 1px solid var(--museum-border);
+  background: #fff;
+  color: #a33333;
+  font-size: 0.9rem;
+  line-height: 1;
+  padding: 0;
+  cursor: pointer;
+}
+
+.new-image-remove:hover {
+  background: #a33333;
+  color: #fff;
+}
+
+.remove-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  color: var(--bs-danger);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+/* ---------- Editor form inside modal ---------- */
+.editor {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.editor-main {
+  min-width: 0;
+}
+
+.editor-side {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+@media (max-width: 900px) {
+  .editor {
+    grid-template-columns: 1fr;
+  }
+}
+
+.section-title {
+  margin: 1.5rem 0 0.9rem;
+  font-size: calc(1.05rem * var(--fs-scale));
+  padding-bottom: 0.4rem;
+  border-bottom: 1px solid var(--museum-border);
+}
+
+/* ---------- QR result ---------- */
+.qr-result img {
+  background: #fff;
+  border: 1px solid var(--museum-border);
+  border-radius: 8px;
+  padding: 0.5rem;
+}
+
+code {
+  font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+  font-size: 0.85em;
+  background: rgba(122, 92, 18, 0.08);
+  padding: 0.1rem 0.35rem;
+  border-radius: 5px;
+  word-break: break-all;
+}
+
+/* ---------- Myanmar (mm) typography ----------
+   Myanmar glyphs are taller than Latin and their stacked diacritics clip at
+   Latin line-heights, so when the UI is Burmese we relax line-height and let
+   the --fs-scale factor shrink headings (sizes are set once above). The
+   Myanmar faces are reached automatically via the font stacks, since the
+   Latin faces carry no Myanmar glyphs. */
+html[lang="mm"] body {
+  line-height: 1.75;
+}
+
+html[lang="mm"] h1, html[lang="mm"] h2, html[lang="mm"] h3,
+html[lang="mm"] h4, html[lang="mm"] h5, html[lang="mm"] h6,
+html[lang="mm"] .h1, html[lang="mm"] .h2, html[lang="mm"] .h3,
+html[lang="mm"] .h4, html[lang="mm"] .h5, html[lang="mm"] .h6,
+html[lang="mm"] .modal-title, html[lang="mm"] .card-title,
+html[lang="mm"] .navbar-brand, html[lang="mm"] .brand {
+  line-height: 1.6;
+}
+
+html[lang="mm"] .stat-card .stat-value {
+  line-height: 1.5;
+}
+
+/* uppercase / letter-spacing are Latin devices; they just add gaps in Myanmar */
+html[lang="mm"] .table thead th,
+html[lang="mm"] .stat-card .stat-label {
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+html[lang="mm"] .form-label,
+html[lang="mm"] .side-nav a,
+html[lang="mm"] .side-nav button {
+  line-height: 1.7;
+}

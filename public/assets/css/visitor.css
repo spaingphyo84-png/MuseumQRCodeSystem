@@ -1,0 +1,708 @@
+      /* Self-hosted subsets (latin + myanmar), swap to avoid invisible text.
+         Latin is served by Cormorant Garamond (headings) / Inter (body);
+         Myanmar glyphs fall through to Noto Serif Myanmar / Noto Sans Myanmar
+         because the latin faces carry no Myanmar glyphs. Noto Sans Myanmar is
+         used (not Padauk) because its x-height matches Inter, so Myanmar and
+         English text read the same size and weight. */
+      @font-face {
+        font-family: "Cormorant Garamond";
+        src: url("../fonts/cormorant-garamond-600-latin.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Inter";
+        src: url("../fonts/inter-latin.woff2") format("woff2");
+        font-weight: 400 700;
+        font-style: normal;
+        font-display: swap;
+      }
+      @font-face {
+        font-family: "Noto Serif Myanmar";
+        src: url("../fonts/noto-serif-myanmar-600-myanmar.woff2") format("woff2");
+        font-weight: 600;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+1000-109F, U+200C-200D, U+25CC, U+A92E, U+A9E0-A9FE,
+          U+AA60-AA7F, U+116D0-116E3;
+      }
+      @font-face {
+        font-family: "Noto Sans Myanmar";
+        src: url("../fonts/noto-sans-myanmar-myanmar.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+        unicode-range: U+1000-109F, U+200C-200D, U+25CC, U+A92E, U+A9E0-A9FE,
+          U+AA60-AA7F, U+116D0-116E3;
+      }
+
+      :root {
+        --bg-color: #f5f0e6;
+        --accent-color: #d4af37; /* bright gold – decorative only */
+        --gold-deep: #7a5c12; /* text-safe gold (5.5:1 on parchment) */
+        --text-color: #2c2c2c;
+        --card-bg: #fbf8f1;
+        --shadow: 0 6px 20px rgba(44, 44, 44, 0.08);
+        /* Shared type scale: Myanmar is ~8% smaller so tall stacked glyphs
+           read the same weight as Latin. All headings multiply by this. */
+        --fs-scale: 1;
+      }
+      html[lang="mm"] {
+        --fs-scale: 0.92;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      img {
+        max-width: 100%;
+      }
+
+      html {
+        scrollbar-gutter: stable;
+      }
+
+      body {
+        margin: 0;
+        background: var(--bg-color);
+        color: var(--text-color);
+        font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      :focus-visible {
+        outline: 2px solid var(--gold-deep);
+        outline-offset: 2px;
+      }
+
+      .skip-link {
+        position: absolute;
+        top: -3.5rem;
+        left: 0.75rem;
+        z-index: 60;
+        background: var(--gold-deep);
+        color: #fff;
+        font-size: 0.8rem;
+        font-weight: 600;
+        padding: 0.5rem 0.9rem;
+        border-radius: 0 0 8px 8px;
+        text-decoration: none;
+        transition: top 0.2s;
+      }
+      .skip-link:focus {
+        top: 0;
+      }
+
+      .container {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 3rem;
+      }
+
+      /* ---------- Language toggle ---------- */
+      .lang-toggle {
+        display: flex;
+        justify-content: flex-end;
+        margin-bottom: 1rem;
+      }
+      .lang-switch {
+        display: inline-flex;
+        align-items: baseline;
+        gap: 1.4rem;
+      }
+      .lang-switch button {
+        position: relative;
+        border: 0;
+        background: transparent;
+        color: rgba(44, 44, 44, 0.72);
+        font-family: inherit;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        line-height: 1.4;
+        min-height: 2.25rem;
+        display: inline-flex;
+        align-items: center;
+        padding: 0.15rem 0;
+        cursor: pointer;
+        transition:
+          color 0.2s,
+          box-shadow 0.2s;
+      }
+      .lang-switch button:hover:not(.active) {
+        color: var(--text-color);
+      }
+      .lang-switch button.active {
+        color: var(--gold-deep);
+        box-shadow: inset 0 -2px 0 var(--gold-deep);
+      }
+
+      /* ---------- Carousel ---------- */
+      .carousel {
+        position: relative;
+        overflow: hidden;
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        touch-action: pan-y;
+      }
+      .carousel-track {
+        display: flex;
+        transition: transform 0.45s cubic-bezier(0.22, 0.61, 0.36, 1);
+        will-change: transform;
+      }
+      .carousel-track.dragging {
+        transition: none;
+      }
+      .slide {
+        flex: 0 0 100%;
+        aspect-ratio: 4 / 5;
+      }
+      .slide img,
+      .thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+        opacity: 0;
+        transition: opacity 0.35s ease;
+        -webkit-user-drag: none;
+        user-select: none;
+      }
+      .slide:not(.skeleton) img,
+      .thumb:not(.skeleton) img {
+        opacity: 1;
+      }
+      .carousel::after {
+        content: "";
+        position: absolute;
+        inset: auto 0 0 0;
+        height: 30%;
+        background: linear-gradient(to top, rgba(0, 0, 0, 0.35), transparent);
+        pointer-events: none;
+      }
+      .carousel-btn {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 2;
+        background: rgba(255, 255, 255, 0.85);
+        color: var(--gold-deep);
+        border: none;
+        width: 2.75rem;
+        height: 2.75rem;
+        border-radius: 50%;
+        font-size: 1.3rem;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+        transition: background 0.2s;
+      }
+      .carousel-btn:hover {
+        background: #fff;
+      }
+      .carousel-btn.prev {
+        left: 0.6rem;
+      }
+      .carousel-btn.next {
+        right: 0.6rem;
+      }
+      @media (hover: none) and (pointer: coarse) {
+        .carousel-btn {
+          background: rgba(255, 255, 255, 0.7);
+          box-shadow: none;
+          transition:
+            background 0.2s,
+            opacity 0.3s;
+        }
+        .carousel.has-swiped .carousel-btn {
+          opacity: 0.45;
+        }
+        .carousel.has-swiped .carousel-btn:active,
+        .carousel.has-swiped:focus-within .carousel-btn {
+          opacity: 1;
+        }
+      }
+      .carousel-bar {
+        display: grid;
+        grid-template-columns: 1fr auto 1fr;
+        align-items: center;
+        margin-top: 0.15rem;
+      }
+      .carousel-counter {
+        justify-self: start;
+        font-size: 0.78rem;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        letter-spacing: 0.06em;
+        color: rgba(44, 44, 44, 0.74);
+      }
+      .carousel-toggle {
+        justify-self: end;
+        width: 2.5rem;
+        height: 2.5rem;
+        display: grid;
+        place-items: center;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        color: var(--gold-deep);
+        cursor: pointer;
+        transition: background 0.2s;
+      }
+      .carousel-toggle:hover {
+        background: rgba(122, 92, 18, 0.09);
+      }
+      .carousel-toggle svg {
+        width: 0.9rem;
+        height: 0.9rem;
+        fill: currentColor;
+      }
+      .carousel-toggle[aria-pressed="false"] .icon-play,
+      .carousel-toggle[aria-pressed="true"] .icon-pause {
+        display: none;
+      }
+      .carousel-toggle[hidden] {
+        display: none;
+      }
+
+      .carousel-dots {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 0;
+        justify-self: center;
+      }
+      .carousel-dots button {
+        width: 2.5rem;
+        height: 2.5rem;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        cursor: pointer;
+        display: grid;
+        place-items: center;
+      }
+      .carousel-dots button::after {
+        content: "";
+        width: 0.6rem;
+        height: 0.6rem;
+        border-radius: 50%;
+        background: #8c7b4c;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+      .carousel-dots button.active::after {
+        background: var(--gold-deep);
+        transform: scale(1.25);
+      }
+
+      /* ---------- Loading skeleton ---------- */
+      .slide,
+      .thumb {
+        position: relative;
+        overflow: hidden;
+        background: #e9e0cc;
+      }
+      .skeleton::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 1;
+        transform: translateX(-100%);
+        background: linear-gradient(
+          90deg,
+          transparent,
+          rgba(255, 255, 255, 0.65),
+          transparent
+        );
+        animation: shimmer 1.3s infinite;
+      }
+      @keyframes shimmer {
+        100% {
+          transform: translateX(100%);
+        }
+      }
+
+      /* ---------- Content card ---------- */
+      .card {
+        background: var(--card-bg);
+        border-radius: 14px;
+        box-shadow: var(--shadow);
+        padding: 1.25rem 1.25rem 1.4rem;
+        margin-top: 1rem;
+      }
+
+      h1 {
+        font-family: "Cormorant Garamond", "Noto Serif Myanmar", serif;
+        font-weight: 600;
+        color: var(--gold-deep);
+        margin: 0 0 0.5rem;
+        font-size: calc(1.8rem * var(--fs-scale));
+        line-height: 1.3;
+      }
+      html[lang="mm"] h1 {
+        line-height: 1.5;
+      }
+
+      .description {
+        font-size: 0.98rem;
+        line-height: 1.7;
+        margin: 0;
+      }
+      html[lang="mm"] .description {
+        line-height: 1.95;
+        word-break: normal;
+        overflow-wrap: anywhere;
+      }
+
+      /* ---------- Object details (spec list) ---------- */
+      .specs {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.4rem 1rem;
+        margin: 0 0 1.25rem;
+        padding-bottom: 1rem;
+        border-bottom: 1px solid rgba(122, 92, 18, 0.2);
+        font-size: 0.95rem;
+      }
+      .specs dt {
+        font-weight: 600;
+        color: var(--gold-deep);
+      }
+      .specs dd {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      html[lang="mm"] .specs {
+        line-height: 1.9;
+      }
+      .specs[hidden] {
+        display: none;
+      }
+
+      /* ---------- Related exhibits ---------- */
+      h2 {
+        font-family: "Cormorant Garamond", "Noto Serif Myanmar", serif;
+        font-size: calc(1.25rem * var(--fs-scale));
+        font-weight: 600;
+        line-height: 1.35;
+        color: var(--gold-deep);
+        margin: 1.75rem 0 0.75rem;
+      }
+      html[lang="mm"] h2 {
+        line-height: 1.6;
+      }
+
+      .related {
+        display: flex;
+        gap: 0.7rem;
+        overflow-x: auto;
+        overflow-y: hidden;
+        max-width: 100%;
+        overscroll-behavior-x: contain;
+        scroll-snap-type: x mandatory;
+        padding: 0.25rem 0.25rem 0.75rem;
+        margin: 0 -0.25rem;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: thin;
+      }
+      .related::-webkit-scrollbar {
+        display: none;
+      }
+      .related-card {
+        flex: 0 0 42%;
+        min-width: 0;
+        scroll-snap-align: start;
+        text-decoration: none;
+        color: var(--text-color);
+        text-align: center;
+        transition: transform 0.2s;
+      }
+      .related-card:hover {
+        transform: translateY(-3px);
+      }
+      .related-card:active {
+        transform: scale(0.98);
+      }
+      .related-card .thumb {
+        width: 100%;
+        aspect-ratio: 3 / 4;
+        border-radius: 10px;
+        border: 1px solid var(--accent-color);
+        box-shadow: var(--shadow);
+        margin-bottom: 0.4rem;
+        background: var(--card-bg);
+      }
+      .related-card span {
+        font-size: 0.78rem;
+        font-weight: 600;
+        line-height: 1.35;
+        min-height: 2.11rem;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+      }
+
+      /* ---------- Full-image viewer ---------- */
+      .lightbox {
+        position: fixed;
+        inset: 0;
+        z-index: 50;
+        display: flex;
+        flex-direction: column;
+        background: radial-gradient(
+          circle at 50% 38%,
+          rgba(48, 40, 22, 0.97),
+          rgba(12, 10, 5, 0.99)
+        );
+        overflow: hidden;
+        animation: lb-in 0.18s ease;
+      }
+      .lightbox[hidden] {
+        display: none;
+      }
+
+      .lb-top {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 1rem;
+        padding: calc(0.75rem + env(safe-area-inset-top, 0px)) 1rem 0.25rem;
+        flex-shrink: 0;
+      }
+      .lb-counter {
+        color: #f4ecd8;
+        font-size: 0.85rem;
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+        text-shadow: 0 1px 6px rgba(0, 0, 0, 0.55);
+      }
+      .lb-stage {
+        position: relative;
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0.25rem 0.5rem;
+      }
+      .lightbox img {
+        max-width: 100%;
+        max-height: 100%;
+        object-fit: contain;
+        border-radius: 8px;
+        box-shadow: 0 18px 60px rgba(0, 0, 0, 0.55);
+        user-select: none;
+        touch-action: none;
+        transform-origin: center center;
+        transition: transform 0.2s ease;
+        cursor: zoom-in;
+      }
+      .lightbox img.zoomed {
+        cursor: grab;
+      }
+      .lightbox img.dragging {
+        cursor: grabbing;
+        transition: none;
+      }
+
+      .lb-bar {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        padding: 0.5rem 1rem calc(0.85rem + env(safe-area-inset-bottom, 0px));
+        flex-shrink: 0;
+      }
+      .lb-bar button,
+      .lb-top button {
+        width: 2.75rem;
+        height: 2.75rem;
+        border: 1px solid rgba(255, 255, 255, 0.18);
+        background: rgba(255, 255, 255, 0.1);
+        color: #fff;
+        font-size: 1.5rem;
+        line-height: 1;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        cursor: pointer;
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+        transition:
+          background 0.2s,
+          border-color 0.2s,
+          transform 0.2s;
+      }
+      .lb-bar button:hover,
+      .lb-top button:hover {
+        background: rgba(255, 255, 255, 0.22);
+        border-color: rgba(255, 255, 255, 0.32);
+      }
+      .lb-bar button:active,
+      .lb-top button:active {
+        transform: scale(0.94);
+      }
+      .lb-bar button[hidden] {
+        display: none;
+      }
+
+      .lightbox-nav {
+        position: absolute;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 1;
+      }
+      .lightbox-nav.prev {
+        left: 1rem;
+      }
+      .lightbox-nav.next {
+        right: 1rem;
+      }
+
+      .lightbox-zoom {
+        display: flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.25rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: rgba(255, 255, 255, 0.08);
+        backdrop-filter: blur(8px);
+        -webkit-backdrop-filter: blur(8px);
+      }
+      .lightbox-zoom button {
+        width: 2.4rem;
+        height: 2.4rem;
+        border: 0;
+        background: transparent;
+        font-size: 1.25rem;
+      }
+      .lightbox-zoom button:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+      @media (max-width: 640px) {
+        .lightbox-nav {
+          position: static;
+          transform: none;
+        }
+        .lb-bar {
+          gap: 0.4rem;
+          padding-inline: 0.5rem;
+        }
+        .lightbox-zoom {
+          gap: 0.1rem;
+        }
+        .lightbox-zoom button {
+          width: 2.5rem;
+          height: 2.5rem;
+        }
+      }
+
+      @media (min-width: 48rem) {
+        .container {
+          max-width: 64rem;
+          padding: 2rem 2rem 3.5rem;
+        }
+        .lang-toggle {
+          max-width: 44rem;
+          margin-left: auto;
+          margin-right: auto;
+          margin-bottom: 1.5rem;
+        }
+        .carousel,
+        .carousel-bar,
+        .card {
+          max-width: 44rem;
+          margin-left: auto;
+          margin-right: auto;
+        }
+        .card {
+          padding: 1.6rem 1.75rem 1.9rem;
+        }
+        h1 {
+          font-size: calc(2.15rem * var(--fs-scale));
+          line-height: 1.25;
+        }
+        .description {
+          font-size: 1.02rem;
+          line-height: 1.75;
+        }
+        .carousel-btn,
+        .carousel-toggle {
+          width: 2.75rem;
+          height: 2.75rem;
+        }
+        .carousel-btn {
+          font-size: 1.5rem;
+        }
+        .related-card {
+          flex: 0 0 23%;
+        }
+        h2 {
+          margin-top: 2.25rem;
+          font-size: calc(1.4rem * var(--fs-scale));
+        }
+      }
+
+      @keyframes lb-in {
+        from {
+          opacity: 0;
+        }
+        to {
+          opacity: 1;
+        }
+      }
+
+      footer {
+        margin-top: 2.25rem;
+        padding-top: 1rem;
+        border-top: 1px solid rgba(212, 175, 55, 0.35);
+        text-align: center;
+      }
+      footer .museum {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--gold-deep);
+      }
+      [lang="mm"] footer .museum {
+        letter-spacing: 0.02em;
+        text-transform: none;
+      }
+      footer .credit {
+        display: block;
+        margin-top: 0.3rem;
+        font-size: 0.7rem;
+        color: rgba(44, 44, 44, 0.74);
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .carousel-track {
+          transition: none;
+        }
+        .related-card {
+          transition: none;
+        }
+        .slide img,
+        .thumb img {
+          transition: none;
+        }
+        .skeleton::after {
+          animation: none;
+        }
+        .lightbox {
+          animation: none;
+        }
+        .lightbox img {
+          transition: none;
+        }
+      }

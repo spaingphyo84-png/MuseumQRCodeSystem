@@ -43,7 +43,12 @@ $qr = (new QrCode($visitorUrl))
 
 $writer = new PngWriter();
 $result = $writer->write($qr);
-$qrPath = $UPLOAD_DIR . '/qr/' . $exhibitId . '.png';
+$qrDir = $UPLOAD_DIR . '/qr';
+if (!is_dir($qrDir) && !mkdir($qrDir, 0775, true) && !is_dir($qrDir)) {
+    http_response_code(500);
+    exit('Could not create QR output directory.');
+}
+$qrPath = $qrDir . '/' . $exhibitId . '.png';
 $result->saveToFile($qrPath);
 
 // Optional printer step

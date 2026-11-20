@@ -1,0 +1,8 @@
+Options -Indexes
+
+RemoveHandler .php .phtml .phar .phps
+RemoveType .php .phtml .phar .phps
+
+<FilesMatch "\.(php|phtml|phar|phps)$">
+    Require all denied
+</FilesMatch>

@@ -30,7 +30,12 @@ WORKDIR /var/www/html
 COPY . /var/www/html
 
 # Uploads + generated QR PNGs must be writable by the web server.
-RUN mkdir -p /var/www/html/public/uploads \
- && chown -R www-data:www-data /var/www/html/public/uploads
+RUN mkdir -p /var/www/html/public/uploads/qr \
+ && chown -R www-data:www-data /var/www/html/public/uploads \
+ && chmod +x /var/www/html/docker-entrypoint.sh
+
+# Re-assert upload dir ownership on boot (named volumes may inherit host uids).
+ENTRYPOINT ["/var/www/html/docker-entrypoint.sh"]
+CMD ["apache2-foreground"]
 
 EXPOSE 80

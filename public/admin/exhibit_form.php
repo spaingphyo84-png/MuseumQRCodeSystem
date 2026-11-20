@@ -15,7 +15,7 @@ $isEdit = $id > 0;
 $detailColumns = [
     'name', 'name_mm', 'description', 'description_mm',
     'historical_period', 'historical_period_mm',
-    'material', 'material_mm', 'category', 'category_mm',
+    'category', 'category_mm',
     'discovery_period', 'discovery_period_mm', 'note', 'note_mm',
     'length', 'length_mm', 'width', 'width_mm', 'height', 'height_mm',
     'diameter', 'diameter_mm', 'weight', 'weight_mm', 'origin',
@@ -103,8 +103,6 @@ if ($attrRows === []) {
 
             <h3 class="section-title"><?= htmlspecialchars(t('form.section_details')) ?></h3>
             <div data-form-lang="en">
-                <label class="form-label"><?= htmlspecialchars(t('form.material_en')) ?></label>
-                <input class="form-control mb-3" name="material" value="<?= htmlspecialchars($form['material']) ?>">
                 <label class="form-label"><?= htmlspecialchars(t('form.category_en')) ?></label>
                 <input class="form-control mb-3" name="category" value="<?= htmlspecialchars($form['category']) ?>">
                 <label class="form-label"><?= htmlspecialchars(t('form.period_en')) ?></label>
@@ -115,8 +113,6 @@ if ($attrRows === []) {
                 <input class="form-control mb-3" name="note" value="<?= htmlspecialchars($form['note']) ?>" placeholder="e.g. Donated in 1998">
             </div>
             <div data-form-lang="mm">
-                <label class="form-label"><?= htmlspecialchars(t('form.material_mm')) ?></label>
-                <input class="form-control mb-3" name="material_mm" value="<?= htmlspecialchars($form['material_mm']) ?>">
                 <label class="form-label"><?= htmlspecialchars(t('form.category_mm')) ?></label>
                 <input class="form-control mb-3" name="category_mm" value="<?= htmlspecialchars($form['category_mm']) ?>">
                 <label class="form-label"><?= htmlspecialchars(t('form.period_mm')) ?></label>

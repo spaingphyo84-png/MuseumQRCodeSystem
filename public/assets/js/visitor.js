@@ -11,7 +11,6 @@
           pause: "ဆလိုက်ရှိုး ခေတ္တရပ်ရန်",
           play: "ဆလိုက်ရှိုး ပြန်ဖွင့်ရန်",
           spec: {
-            material: "ပြုလုပ်ထားသည့် ပစ္စည်း",
             category: "အမျိုးအစား",
             period: "ခေတ်ကာလ",
             discovery: "တွေ့ရှိကာလ",
@@ -35,7 +34,6 @@
           pause: "Pause slideshow",
           play: "Play slideshow",
           spec: {
-            material: "Material",
             category: "Type",
             period: "Period",
             discovery: "Discovery period",
@@ -337,7 +335,6 @@
 
       // ---------- Object details (spec list) ----------
       const SPEC_ORDER = [
-        "material",
         "category",
         "period",
         "discovery",

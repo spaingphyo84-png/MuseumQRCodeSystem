@@ -28,8 +28,6 @@ $description = (string)($_POST['description'] ?? '');
 $descriptionMm = (string)($_POST['description_mm'] ?? '');
 $period = $field('historical_period');
 $periodMm = $field('historical_period_mm');
-$material = $field('material');
-$materialMm = $field('material_mm');
 $category = $field('category');
 $categoryMm = $field('category_mm');
 $discoveryPeriod = $field('discovery_period');
@@ -92,12 +90,12 @@ if (!$isEdit) {
         $stmt = $pdo->prepare(
             'INSERT INTO exhibits
                 (name, name_mm, description, description_mm, image_path,
-                 historical_period, historical_period_mm, material, material_mm,
+                 historical_period, historical_period_mm,
                  category, category_mm, discovery_period, discovery_period_mm,
                  note, note_mm,
                  length, length_mm, width, width_mm, height, height_mm,
                  diameter, diameter_mm, weight, weight_mm, origin, extra_attributes)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
         $stmt->execute([
             $name,
@@ -107,8 +105,6 @@ if (!$isEdit) {
             $cover,
             $period !== '' ? $period : null,
             $periodMm !== '' ? $periodMm : null,
-            $material !== '' ? $material : null,
-            $materialMm !== '' ? $materialMm : null,
             $category !== '' ? $category : null,
             $categoryMm !== '' ? $categoryMm : null,
             $discoveryPeriod !== '' ? $discoveryPeriod : null,
@@ -227,7 +223,7 @@ try {
     $update = $pdo->prepare(
         'UPDATE exhibits
          SET name = ?, name_mm = ?, description = ?, description_mm = ?, image_path = ?,
-             historical_period = ?, historical_period_mm = ?, material = ?, material_mm = ?,
+             historical_period = ?, historical_period_mm = ?,
              category = ?, category_mm = ?, discovery_period = ?, discovery_period_mm = ?,
              note = ?, note_mm = ?,
              length = ?, length_mm = ?, width = ?, width_mm = ?, height = ?, height_mm = ?,
@@ -243,8 +239,6 @@ try {
         $cover,
         $period !== '' ? $period : null,
         $periodMm !== '' ? $periodMm : null,
-        $material !== '' ? $material : null,
-        $materialMm !== '' ? $materialMm : null,
         $category !== '' ? $category : null,
         $categoryMm !== '' ? $categoryMm : null,
         $discoveryPeriod !== '' ? $discoveryPeriod : null,

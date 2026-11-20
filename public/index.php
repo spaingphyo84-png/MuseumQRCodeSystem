@@ -11,7 +11,7 @@ $pdo = new PDO(
 $rows = $pdo->query(
     'SELECT id, name, name_mm, description, description_mm,
             historical_period, historical_period_mm,
-            material, material_mm, category, category_mm,
+            category, category_mm,
             discovery_period, discovery_period_mm, note, note_mm,
             length, length_mm, width, width_mm, height, height_mm,
             diameter, diameter_mm, weight, weight_mm, origin, extra_attributes
@@ -52,7 +52,6 @@ foreach ($rows as $row) {
 
     $specs = [];
     $bilingual = [
-        'material' => ['material', 'material_mm'],
         'category' => ['category', 'category_mm'],
         'period' => ['historical_period', 'historical_period_mm'],
         'discovery' => ['discovery_period', 'discovery_period_mm'],

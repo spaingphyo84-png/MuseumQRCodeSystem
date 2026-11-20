@@ -1,0 +1,33 @@
+# Production/VPS overrides — layer on top of docker-compose.yml:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+#
+# Caddy terminates HTTPS (automatic Let's Encrypt) and proxies to the app over
+# the internal network, so only 80/443 are public.
+#
+# On the VPS, set APP_PORT=127.0.0.1:8080 in .env. That keeps the app bound to
+# loopback so it cannot be reached directly, bypassing Caddy.
+services:
+  db:
+    # Trim MySQL memory use for a 1 GB VPS.
+    command:
+      - --innodb-buffer-pool-size=128M
+      - --performance-schema=OFF
+      - --max-connections=50
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    depends_on:
+      - app
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+volumes:
+  caddy_data:
+  caddy_config:

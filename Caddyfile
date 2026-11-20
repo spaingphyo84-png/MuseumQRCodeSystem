@@ -1,0 +1,3 @@
+qr.minthant.info {
+    reverse_proxy app:80
+}

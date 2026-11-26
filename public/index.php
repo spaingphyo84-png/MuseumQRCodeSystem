@@ -1,6 +1,81 @@
 <?php declare(strict_types=1);
 require __DIR__ . '/../config/config.php';
 
+function render_visitor_landing(): void
+{
+    ?><!doctype html>
+<html lang="mm">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f0e6" />
+    <title>ရန်ကုန်အမျိုးသားပြတိုက်</title>
+    <link rel="preload" href="assets/fonts/noto-serif-myanmar-600-myanmar.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="assets/fonts/noto-sans-myanmar-myanmar.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="assets/css/visitor.css">
+  </head>
+  <body class="landing-page">
+    <main class="landing-shell">
+      <div class="lang-toggle">
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button id="btn-mm" onclick="setLandingLang('mm')" aria-pressed="true">မြန်မာ</button>
+          <button id="btn-en" onclick="setLandingLang('en')" aria-pressed="false">English</button>
+        </div>
+      </div>
+
+      <section class="landing-card">
+        <h1 data-landing-i18n="title">ရန်ကုန်အမျိုးသားပြတိုက်</h1>
+        <p class="landing-lead" data-landing-i18n="lead">ပြပွဲကို ကြည့်ရှုရန် QR ကုဒ်ကို စကင်ဖတ်ပါ</p>
+      </section>
+    </main>
+
+    <script>
+      const landingUi = {
+        mm: {
+          title: "ရန်ကုန်အမျိုးသားပြတိုက်",
+          lead: "ပြပွဲကို ကြည့်ရှုရန် QR ကုဒ်ကို စကင်ဖတ်ပါ",
+          pageTitle: "ရန်ကုန်အမျိုးသားပြတိုက်",
+        },
+        en: {
+          title: "Yangon National Museum",
+          lead: "Scan QR to see exhibit",
+          pageTitle: "Yangon National Museum",
+        },
+      };
+
+      function setLandingLang(next) {
+        const lang = next === "en" ? "en" : "mm";
+        const strings = landingUi[lang];
+        localStorage.setItem("museum-lang", lang);
+        document.documentElement.lang = lang;
+        document.title = strings.pageTitle;
+        document.querySelectorAll("[data-landing-i18n]").forEach((el) => {
+          el.textContent = strings[el.dataset.landingI18n];
+        });
+        document.getElementById("btn-mm").classList.toggle("active", lang === "mm");
+        document.getElementById("btn-en").classList.toggle("active", lang === "en");
+        document.getElementById("btn-mm").setAttribute("aria-pressed", String(lang === "mm"));
+        document.getElementById("btn-en").setAttribute("aria-pressed", String(lang === "en"));
+      }
+
+      setLandingLang(localStorage.getItem("museum-lang") || "mm");
+    </script>
+  </body>
+</html><?php
+}
+
+$idParam = (string)($_GET['id'] ?? '');
+if ($idParam === '') {
+    render_visitor_landing();
+    exit;
+}
+if (filter_var($idParam, FILTER_VALIDATE_INT) === false || (int)$idParam <= 0) {
+    header('Location: /');
+    exit;
+}
+
+$requestedId = (int)$idParam;
+
 $pdo = new PDO(
     "mysql:host=$DB_HOST;dbname=$DB_NAME;charset=utf8mb4",
     $DB_USER,
@@ -147,33 +222,15 @@ foreach ($rows as $row) {
 }
 
 $firstId = $rows ? (int)$rows[0]['id'] : 0;
-$requestedId = (int)($_GET['id'] ?? 0);
-if (!isset($exhibits[(string)$requestedId])) {
-    $requestedId = $firstId;
+if ($firstId === 0 || !isset($exhibits[(string)$requestedId])) {
+    header('Location: /');
+    exit;
 }
-$pageTitle = $firstId > 0 ? $exhibits[(string)$requestedId]['mm']['title'] : 'Exhibits';
+$pageTitle = $exhibits[(string)$requestedId]['mm']['title'];
 $exhibitsJson = json_encode(
     $exhibits,
     JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
 );
-
-if ($firstId === 0) {
-    http_response_code(404);
-    ?><!doctype html>
-<html lang="en">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>No exhibits</title>
-    <style>body{font-family:system-ui,sans-serif;margin:3rem auto;max-width:32rem;padding:0 1rem;color:#2c2c2c}</style>
-</head>
-<body>
-    <h1>No exhibits yet</h1>
-    <p>Add an exhibit from the admin area, then scan its QR code.</p>
-</body>
-</html><?php
-    exit;
-}
 ?>
 <!doctype html>
 <html lang="mm">
@@ -185,7 +242,7 @@ if ($firstId === 0) {
       name="description"
       content="Self-guided museum exhibit: images, description and related objects in English and Myanmar."
     />
-    <title><?= htmlspecialchars($pageTitle) ?> – Exhibit</title>
+    <title><?= htmlspecialchars($pageTitle) ?> – ပြပွဲပစ္စည်း</title>
     <link
       rel="preload"
       href="assets/fonts/noto-serif-myanmar-600-myanmar.woff2"
@@ -279,11 +336,11 @@ if ($firstId === 0) {
       </section>
 
       <!-- Related exhibits -->
-      <h2 data-i18n="related">ဆက်စပ် ပစ္စည်းများ</h2>
+      <h2 data-i18n="related">ဆက်စပ် ပြပွဲပစ္စည်းများ</h2>
       <div class="related" id="related"></div>
 
       <footer>
-        <span class="museum" data-i18n="footer">အမျိုးသားပြတိုက် · ရန်ကုန်</span>
+        <span class="museum" data-i18n="footer">ရန်ကုန်အမျိုးသားပြတိုက်</span>
         <span class="credit" data-i18n="credit"
           >ကွန်ပျူတာတက္ကသိုလ် (ပြည်)မှ ဖန်တီးထားသည်။</span
         >

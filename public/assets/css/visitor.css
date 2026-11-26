@@ -44,12 +44,10 @@
         --text-color: #2c2c2c;
         --card-bg: #fbf8f1;
         --shadow: 0 6px 20px rgba(44, 44, 44, 0.08);
-        /* Shared type scale: Myanmar is ~8% smaller so tall stacked glyphs
-           read the same weight as Latin. All headings multiply by this. */
         --fs-scale: 1;
       }
       html[lang="mm"] {
-        --fs-scale: 0.92;
+        --fs-scale: 0.98;
       }
 
       * {
@@ -683,6 +681,48 @@
         margin-top: 0.3rem;
         font-size: 0.7rem;
         color: rgba(44, 44, 44, 0.74);
+      }
+
+      .landing-page {
+        min-height: 100vh;
+      }
+
+      .landing-shell {
+        display: flex;
+        min-height: 100vh;
+        max-width: 480px;
+        flex-direction: column;
+        margin: 0 auto;
+        padding: 1.25rem 1rem 3rem;
+      }
+
+      .landing-card {
+        margin: auto 0;
+        padding: 3rem 1.5rem;
+        border: 1px solid rgba(122, 92, 18, 0.18);
+        border-radius: 18px;
+        background: var(--card-bg);
+        box-shadow: var(--shadow);
+        text-align: center;
+      }
+
+      .landing-card h1 {
+        margin: 0 0 1rem;
+        font-family: "Cormorant Garamond", "Noto Serif Myanmar", serif;
+        font-size: calc(2.4rem * var(--fs-scale));
+        font-weight: 600;
+        line-height: 1.1;
+      }
+
+      html[lang="mm"] .landing-card h1 {
+        line-height: 1.2;
+      }
+
+      .landing-lead {
+        margin: 0;
+        color: rgba(44, 44, 44, 0.78);
+        font-size: calc(1.1rem * var(--fs-scale));
+        line-height: 1.5;
       }
 
       @media (prefers-reduced-motion: reduce) {

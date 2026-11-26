@@ -39,7 +39,7 @@ $imageCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibit_images')->fetchColu
 $lastUpdated = $pdo->query('SELECT MAX(updated_at) FROM exhibits')->fetchColumn();
 
 $recent = $pdo->query(
-    'SELECT a.action, a.exhibit_name, a.exhibit_id, a.timestamp, u.username
+    'SELECT a.action, a.exhibit_name, a.exhibit_id, a.room_name, a.room_id, a.timestamp, u.username
      FROM audit_log a
      LEFT JOIN users u ON u.id = a.user_id
      ORDER BY a.id DESC
@@ -104,8 +104,14 @@ require __DIR__ . '/lib/_header.php';
                         <span class="badge text-bg-<?= $badge ?>"><?= htmlspecialchars(t($actionKey[$action] ?? 'action.update')) ?></span>
                         <?php if (!empty($entry['exhibit_id'])): ?>
                             <a href="exhibits.php?edit=<?= (int)$entry['exhibit_id'] ?>"><?= htmlspecialchars((string)$entry['exhibit_name']) ?></a>
-                        <?php else: ?>
+                        <?php elseif (!empty($entry['room_id'])): ?>
+                            <a href="rooms.php?edit=<?= (int)$entry['room_id'] ?>"><?= htmlspecialchars((string)($entry['room_name'] ?? '')) ?></a>
+                        <?php elseif (!empty($entry['exhibit_name'])): ?>
                             <span><?= htmlspecialchars((string)$entry['exhibit_name']) ?></span>
+                        <?php elseif (!empty($entry['room_name'])): ?>
+                            <span><?= htmlspecialchars((string)$entry['room_name']) ?></span>
+                        <?php else: ?>
+                            <span>—</span>
                         <?php endif; ?>
                         <span class="muted"><?= htmlspecialchars(t('dash.by', ['name' => (string)($entry['username'] ?? '')])) ?></span>
                         <span class="activity-time ms-auto"><?= htmlspecialchars(time_ago((string)$entry['timestamp'])) ?></span>

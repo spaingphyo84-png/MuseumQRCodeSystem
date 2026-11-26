@@ -168,12 +168,12 @@
     }
   };
 
-  window.openExhibitModal = function (url, title) {
+  window.openAdminModal = function (url, title, onLoad) {
     const modalEl = document.getElementById('formModal');
     if (!modalEl || !window.bootstrap) return;
     const body = modalEl.querySelector('.modal-body');
     const titleEl = modalEl.querySelector('.modal-title');
-    if (titleEl) titleEl.textContent = title || 'Exhibit';
+    if (titleEl) titleEl.textContent = title || '';
     body.innerHTML = '<div class="text-center py-5"><div class="spinner-border text-secondary" role="status"></div></div>';
     bootstrap.Modal.getOrCreateInstance(modalEl).show();
     fetch(url, { headers: { 'X-Requested-With': 'fetch' } })
@@ -183,13 +183,27 @@
       })
       .then(function (html) {
         body.innerHTML = html;
-        initExhibitForm();
+        if (typeof onLoad === 'function') onLoad();
       })
       .catch(function () {
         const msg = (window.ADMIN_I18N && window.ADMIN_I18N.loadError) || 'Could not load the form.';
         body.innerHTML = '<div class="alert alert-danger mb-0"></div>';
         body.firstElementChild.textContent = msg;
       });
+  };
+
+  window.openExhibitModal = function (url, title) {
+    openAdminModal(url, title, initExhibitForm);
+  };
+
+  window.initRoomForm = function () {
+    const form = document.querySelector('#formModal .admin-form');
+    if (!form) return;
+    setFormLang(document.documentElement.lang || 'en');
+  };
+
+  window.openRoomModal = function (url, title) {
+    openAdminModal(url, title, initRoomForm);
   };
 
   let confirmCallback = null;

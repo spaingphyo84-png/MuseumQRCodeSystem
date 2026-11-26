@@ -17,6 +17,17 @@ CREATE TABLE users (
 );
 
 -- -------------------------------------------------
+-- Rooms table (physical gallery rooms/locations)
+-- -------------------------------------------------
+CREATE TABLE rooms (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(255) NOT NULL,            -- English name
+    name_mm VARCHAR(255),                  -- Myanmar name (falls back to name)
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+);
+
+-- -------------------------------------------------
 -- Exhibits table (stores museum items)
 -- -------------------------------------------------
 CREATE TABLE exhibits (
@@ -26,6 +37,7 @@ CREATE TABLE exhibits (
     description TEXT,                      -- English description
     description_mm TEXT,                   -- Myanmar description (falls back to description)
     image_path VARCHAR(255),               -- legacy single cover image under /uploads/
+    room_id INT NULL,                      -- assigned room (NULL = unassigned)
     historical_period VARCHAR(100),        -- English period (ခေတ်ကာလ)
     historical_period_mm VARCHAR(100),     -- Myanmar period (falls back to historical_period)
     material VARCHAR(255),                 -- English material (ပြုလုပ်ထားသည့် ပစ္စည်း)
@@ -49,7 +61,9 @@ CREATE TABLE exhibits (
     note_mm VARCHAR(255),                  -- free text note (မှတ်ချက် — မြန်မာ)
     extra_attributes JSON,                 -- flexible key‑value pairs per item
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL,
+    INDEX idx_exhibits_room (room_id)
 );
 
 -- -------------------------------------------------
@@ -73,8 +87,11 @@ CREATE TABLE audit_log (
     user_id INT NOT NULL,
     exhibit_id INT NULL,                   -- NULL after the exhibit is deleted
     exhibit_name VARCHAR(255) NULL,        -- snapshot so delete entries stay readable
+    room_id INT NULL,                      -- NULL for exhibit-only logs or after room deleted
+    room_name VARCHAR(255) NULL,           -- snapshot so room logs stay readable
     action ENUM('create','update','delete') NOT NULL,
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
-    FOREIGN KEY (exhibit_id) REFERENCES exhibits(id) ON DELETE SET NULL
+    FOREIGN KEY (exhibit_id) REFERENCES exhibits(id) ON DELETE SET NULL,
+    FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL
 );

@@ -45,10 +45,26 @@ $diameterMm = $field('diameter_mm');
 $weight = $field('weight');
 $weightMm = $field('weight_mm');
 $origin = $field('origin');
+$roomId = (int)($_POST['room_id'] ?? 0);
+if ($roomId <= 0) {
+    $roomId = null;
+}
 
 if ($name === '' || $nameMm === '' || trim($description) === '' || trim($descriptionMm) === '') {
     header('Location: exhibits.php?msg=required');
     exit;
+}
+
+$roomName = null;
+if ($roomId !== null) {
+    $roomStmt = $pdo->prepare('SELECT id, name FROM rooms WHERE id = ?');
+    $roomStmt->execute([$roomId]);
+    $roomRow = $roomStmt->fetch(PDO::FETCH_ASSOC);
+    if (!$roomRow) {
+        $roomId = null;
+    } else {
+        $roomName = (string)$roomRow['name'];
+    }
 }
 
 $extra = [];
@@ -89,13 +105,13 @@ if (!$isEdit) {
 
         $stmt = $pdo->prepare(
             'INSERT INTO exhibits
-                (name, name_mm, description, description_mm, image_path,
+                (name, name_mm, description, description_mm, image_path, room_id,
                  historical_period, historical_period_mm,
                  category, category_mm, discovery_period, discovery_period_mm,
                  note, note_mm,
                  length, length_mm, width, width_mm, height, height_mm,
                  diameter, diameter_mm, weight, weight_mm, origin, extra_attributes)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
         $stmt->execute([
             $name,
@@ -103,6 +119,7 @@ if (!$isEdit) {
             $description,
             $descriptionMm !== '' ? $descriptionMm : null,
             $cover,
+            $roomId,
             $period !== '' ? $period : null,
             $periodMm !== '' ? $periodMm : null,
             $category !== '' ? $category : null,
@@ -132,8 +149,8 @@ if (!$isEdit) {
             $imgStmt->execute([$newId, basename($path), $i]);
         }
 
-        $log = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, action) VALUES (?,?,?,?)');
-        $log->execute([(int)$_SESSION['user_id'], $newId, $name, 'create']);
+        $log = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, room_id, room_name, action) VALUES (?,?,?,?,?,?)');
+        $log->execute([(int)$_SESSION['user_id'], $newId, $name, $roomId, $roomName, 'create']);
 
         $pdo->commit();
     } catch (Throwable $e) {
@@ -222,7 +239,7 @@ try {
 
     $update = $pdo->prepare(
         'UPDATE exhibits
-         SET name = ?, name_mm = ?, description = ?, description_mm = ?, image_path = ?,
+         SET name = ?, name_mm = ?, description = ?, description_mm = ?, image_path = ?, room_id = ?,
              historical_period = ?, historical_period_mm = ?,
              category = ?, category_mm = ?, discovery_period = ?, discovery_period_mm = ?,
              note = ?, note_mm = ?,
@@ -237,6 +254,7 @@ try {
         $description,
         $descriptionMm !== '' ? $descriptionMm : null,
         $cover,
+        $roomId,
         $period !== '' ? $period : null,
         $periodMm !== '' ? $periodMm : null,
         $category !== '' ? $category : null,
@@ -260,8 +278,8 @@ try {
         $id,
     ]);
 
-    $audit = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, action) VALUES (?,?,?,?)');
-    $audit->execute([(int)$_SESSION['user_id'], $id, $name, 'update']);
+    $audit = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, room_id, room_name, action) VALUES (?,?,?,?,?,?)');
+    $audit->execute([(int)$_SESSION['user_id'], $id, $name, $roomId, $roomName, 'update']);
 
     $pdo->commit();
 } catch (Throwable $e) {

@@ -24,6 +24,7 @@ $detailColumns = [
 $exhibit = null;
 $images = [];
 $attrRows = [];
+$rooms = $pdo->query('SELECT id, name, name_mm FROM rooms ORDER BY name, id')->fetchAll(PDO::FETCH_ASSOC);
 
 if ($isEdit) {
     $stmt = $pdo->prepare('SELECT * FROM exhibits WHERE id = ?');
@@ -78,6 +79,11 @@ $form = [];
 foreach ($detailColumns as $column) {
     $form[$column] = (string)($exhibit[$column] ?? '');
 }
+$requestedRoomId = (int)($_GET['room_id'] ?? 0);
+$validRoomIds = array_map('intval', array_column($rooms, 'id'));
+$selectedRoomId = $isEdit
+    ? (int)($exhibit['room_id'] ?? 0)
+    : (in_array($requestedRoomId, $validRoomIds, true) ? $requestedRoomId : 0);
 if ($attrRows === []) {
     $attrRows[] = ['key' => '', 'value_en' => '', 'value_mm' => ''];
 }
@@ -176,6 +182,21 @@ if ($attrRows === []) {
         </div>
 
         <aside class="editor-side">
+            <div class="card">
+                <div class="card-body">
+                    <h6 class="card-title"><?= htmlspecialchars(t('form.room')) ?></h6>
+                    <select class="form-select" name="room_id">
+                        <option value="0"><?= htmlspecialchars(t('form.room_none')) ?></option>
+                        <?php foreach ($rooms as $room): ?>
+                            <?php $roomName = localized_room_name((string)$room['name'], $room['name_mm'] === null ? null : (string)$room['name_mm']); ?>
+                            <option value="<?= (int)$room['id'] ?>"<?= $selectedRoomId === (int)$room['id'] ? ' selected' : '' ?>>
+                                <?= htmlspecialchars($roomName) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+
             <div class="card">
                 <div class="card-body">
                     <h6 class="card-title">

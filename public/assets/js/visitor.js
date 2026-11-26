@@ -1,9 +1,10 @@
       // ---------- Static UI strings ----------
       const ui = {
         mm: {
-          related: "ဆက်စပ် ပစ္စည်းများ",
+          related: "ဆက်စပ် ပြပွဲပစ္စည်းများ",
           details: "အသေးစိတ်",
-          footer: "အမျိုးသားပြတိုက် · ရန်ကုန်",
+          footer: "ရန်ကုန်အမျိုးသားပြတိုက်",
+          titleSuffix: "– ပြပွဲပစ္စည်း",
           credit: "ကွန်ပျူတာတက္ကသိုလ် (ပြည်)မှ ဖန်တီးထားသည်။",
           skip: "မူလအကြောင်းအရာသို့",
           lightbox: "ပုံအပြည့်အစုံ",
@@ -26,7 +27,8 @@
         en: {
           related: "Related exhibits",
           details: "Details",
-          footer: "National Museum · Yangon",
+          footer: "Yangon National Museum",
+          titleSuffix: "– Exhibit",
           credit: "Developed by University of Computer Studies, Pyay",
           skip: "Skip to content",
           lightbox: "Full image",
@@ -399,7 +401,7 @@
 
         titleEl.textContent = data.title;
         descEl.textContent = data.description;
-        document.title = `${data.title} – Exhibit`;
+        document.title = `${data.title} ${ui[lang].titleSuffix}`;
 
         renderSpecs(ex);
         buildCarousel(ex.images, data.title);

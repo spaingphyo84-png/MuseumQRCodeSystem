@@ -38,6 +38,15 @@ $exhibitCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibits')->fetchColumn()
 $imageCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibit_images')->fetchColumn();
 $lastUpdated = $pdo->query('SELECT MAX(updated_at) FROM exhibits')->fetchColumn();
 
+$viewCount = 0;
+try {
+    $viewStmt = $pdo->prepare('SELECT COUNT(*) FROM exhibit_views WHERE viewed_at >= ?');
+    $viewStmt->execute([date('Y-m-d H:i:s', time() - 7 * 86400)]);
+    $viewCount = (int)$viewStmt->fetchColumn();
+} catch (PDOException $e) {
+    $viewCount = 0;
+}
+
 $recent = $pdo->query(
     'SELECT a.action, a.exhibit_name, a.exhibit_id, a.room_name, a.room_id, a.timestamp, u.username
      FROM audit_log a
@@ -59,7 +68,7 @@ require __DIR__ . '/lib/_header.php';
 </div>
 
 <div class="row g-3 mb-4">
-    <div class="col-sm-6 col-lg-4">
+    <div class="col-sm-6 col-lg-3">
         <div class="card stat-card h-100">
             <div class="card-body">
                 <span class="stat-label"><?= htmlspecialchars(t('dash.exhibits')) ?></span>
@@ -68,7 +77,7 @@ require __DIR__ . '/lib/_header.php';
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-lg-4">
+    <div class="col-sm-6 col-lg-3">
         <div class="card stat-card h-100">
             <div class="card-body">
                 <span class="stat-label"><?= htmlspecialchars(t('dash.images')) ?></span>
@@ -77,12 +86,21 @@ require __DIR__ . '/lib/_header.php';
             </div>
         </div>
     </div>
-    <div class="col-sm-6 col-lg-4">
+    <div class="col-sm-6 col-lg-3">
         <div class="card stat-card h-100">
             <div class="card-body">
                 <span class="stat-label"><?= htmlspecialchars(t('dash.last_change')) ?></span>
                 <span class="stat-value stat-value-sm"><?= htmlspecialchars(time_ago($lastUpdated === false ? null : (string)$lastUpdated)) ?></span>
                 <span class="stat-note"><?= htmlspecialchars(t('dash.last_change_note')) ?></span>
+            </div>
+        </div>
+    </div>
+    <div class="col-sm-6 col-lg-3">
+        <div class="card stat-card h-100">
+            <div class="card-body">
+                <span class="stat-label"><?= htmlspecialchars(t('dash.views')) ?></span>
+                <span class="stat-value"><?= $viewCount ?></span>
+                <span class="stat-note"><?= htmlspecialchars(t('dash.views_note')) ?></span>
             </div>
         </div>
     </div>

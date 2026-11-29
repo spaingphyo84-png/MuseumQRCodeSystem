@@ -1,5 +1,6 @@
 <?php declare(strict_types=1);
 require __DIR__ . '/../config/config.php';
+require_once __DIR__ . '/lib/tracking.php';
 
 function render_visitor_landing(): void
 {
@@ -82,6 +83,8 @@ $pdo = new PDO(
     $DB_PASS,
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+06:30'"]
 );
+
+track_exhibit_view($pdo, $requestedId);
 
 $rows = $pdo->query(
     'SELECT id, name, name_mm, description, description_mm,

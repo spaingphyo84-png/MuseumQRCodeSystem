@@ -95,3 +95,15 @@ CREATE TABLE audit_log (
     FOREIGN KEY (exhibit_id) REFERENCES exhibits(id) ON DELETE SET NULL,
     FOREIGN KEY (room_id) REFERENCES rooms(id) ON DELETE SET NULL
 );
+
+CREATE TABLE exhibit_views (
+    id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    exhibit_id INT NULL,
+    exhibit_name VARCHAR(255) NULL,
+    session_key CHAR(32) NOT NULL,
+    viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    INDEX idx_views_time (viewed_at),
+    INDEX idx_views_exhibit_time (exhibit_id, viewed_at),
+    INDEX idx_views_dedupe (session_key, exhibit_id, viewed_at),
+    FOREIGN KEY (exhibit_id) REFERENCES exhibits(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

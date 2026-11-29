@@ -375,6 +375,10 @@
         margin: 0;
         overflow-wrap: anywhere;
       }
+      .spec-measurements-text {
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
       html[lang="mm"] .specs {
         line-height: 1.9;
       }

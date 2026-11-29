@@ -364,6 +364,31 @@ h6, .h6 { font-size: calc(1rem * var(--fs-scale)); }
   white-space: nowrap;
 }
 
+.analytics-chart svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.analytics-grid {
+  stroke: var(--museum-border);
+  stroke-width: 1;
+}
+
+.analytics-axis-label {
+  fill: var(--museum-muted);
+  font-family: "Inter", "Noto Sans Myanmar", system-ui, sans-serif;
+  font-size: 11px;
+}
+
+.analytics-bar {
+  fill: var(--museum-gold-deep);
+}
+
+.analytics-bar:hover {
+  fill: var(--museum-gold);
+}
+
 /* ---------- Form language tabs ---------- */
 /* Language tabs, matching the visitor page style */
 .form-lang-switch {

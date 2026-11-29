@@ -10,6 +10,7 @@ if (!function_exists('nav_icon')) {
     {
         $icons = [
             'dashboard' => '<path d="M3 3h7v7H3zM14 3h7v7h-7zM14 14h7v7h-7zM3 14h7v7H3z"/>',
+            'analytics' => '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
             'exhibits'  => '<path d="M12 3 3 7l9 4 9-4-9-4zM3 12l9 4 9-4M3 17l9 4 9-4"/>',
             'rooms'     => '<path d="M3 21V7a2 2 0 0 1 2-2h5v16M14 21V3h5a2 2 0 0 1 2 2v16M3 21h18M7 10h1M7 14h1M17 8h1M17 12h1M17 16h1"/>',
             'add'       => '<path d="M12 5v14M5 12h14"/>',
@@ -41,6 +42,7 @@ $lang = admin_lang();
         </a>
         <nav class="side-nav">
             <a href="/admin/index.php"<?= $active === 'dashboard' ? ' class="active"' : '' ?>><?= nav_icon('dashboard') ?> <?= htmlspecialchars(t('nav.dashboard')) ?></a>
+            <a href="/admin/analytics.php"<?= $active === 'analytics' ? ' class="active"' : '' ?>><?= nav_icon('analytics') ?> <?= htmlspecialchars(t('nav.analytics')) ?></a>
             <a href="/admin/exhibits.php"<?= $active === 'exhibits' ? ' class="active"' : '' ?>><?= nav_icon('exhibits') ?> <?= htmlspecialchars(t('nav.exhibits')) ?></a>
             <a href="/admin/rooms.php"<?= $active === 'rooms' ? ' class="active"' : '' ?>><?= nav_icon('rooms') ?> <?= htmlspecialchars(t('nav.rooms')) ?></a>
             <button type="button" onclick="openExhibitModal('/admin/exhibit_form.php', <?= htmlspecialchars(json_encode(t('form.create')), ENT_QUOTES) ?>)"><?= nav_icon('add') ?> <?= htmlspecialchars(t('nav.add')) ?></button>

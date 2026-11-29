@@ -16,6 +16,7 @@
             period: "ခေတ်ကာလ",
             discovery: "တွေ့ရှိကာလ",
             note: "မှတ်ချက်",
+            dimensions: "အတိုင်းအတာ",
             length: "အလျား",
             width: "အနံ",
             height: "အမြင့်",
@@ -40,6 +41,7 @@
             period: "Period",
             discovery: "Discovery period",
             note: "Note",
+            dimensions: "Dimensions",
             length: "Length",
             width: "Width",
             height: "Height",
@@ -67,6 +69,7 @@
 
       let lang = localStorage.getItem(STORAGE_KEY) || "mm";
       let currentId = 1;
+      let trackedId = 0;
       let currentImages = [];
       let slideCount = 0;
       let index = 0;
@@ -341,18 +344,48 @@
         "period",
         "discovery",
         "note",
+        "dimensions",
+        "origin",
+      ];
+      const MEASURE_ORDER = [
         "length",
         "width",
         "height",
         "diameter",
         "weight",
-        "origin",
       ];
+      function appendMeasurements(specs) {
+        const parts = MEASURE_ORDER.map((key) => {
+          const value = specs[key]?.[lang];
+          if (!value) return "";
+          const label = ui[lang].spec[key];
+          return lang === "mm" ? `${label} ${value}` : `${label}: ${value}`;
+        }).filter(Boolean);
+        if (parts.length === 0) return 0;
+
+        const dt = document.createElement("dt");
+        dt.textContent = ui[lang].spec.dimensions;
+
+        const dd = document.createElement("dd");
+        const text = document.createElement("p");
+        text.className = "spec-measurements-text";
+        text.textContent = parts.join(lang === "mm" ? "၊ " : " · ");
+        dd.appendChild(text);
+
+        specsEl.appendChild(dt);
+        specsEl.appendChild(dd);
+        return parts.length;
+      }
+
       function renderSpecs(ex) {
         specsEl.innerHTML = "";
         const specs = ex.specs || {};
         let count = 0;
         SPEC_ORDER.forEach((key) => {
+          if (key === "dimensions") {
+            count += appendMeasurements(specs);
+            return;
+          }
           const entry = specs[key];
           if (!entry) return;
           const value = entry[lang];
@@ -652,12 +685,14 @@
         } catch (_) {
           // file:// pages have a null origin – URL updates are not allowed there
         }
+        trackView(id);
         render(id);
         window.scrollTo({ top: 0, behavior: reduceMotion ? "auto" : "smooth" });
       });
 
       window.addEventListener("popstate", () => {
         currentId = getIdFromUrl();
+        trackView(currentId);
         render(currentId);
       });
 
@@ -666,6 +701,13 @@
         return exhibits[id] ? id : FIRST_ID;
       }
 
+      function trackView(id) {
+        if (!id || id === trackedId) return;
+        trackedId = id;
+        fetch("track.php?id=" + id, { method: "POST", keepalive: true }).catch(() => {});
+      }
+
       // ---------- Init ----------
       currentId = getIdFromUrl();
+      trackedId = currentId;
       setLang(lang);

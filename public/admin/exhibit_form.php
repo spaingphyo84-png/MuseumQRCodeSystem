@@ -178,37 +178,37 @@ if ($attrRows === []) {
 
             <div data-form-lang="en">
                 <div class="row g-3">
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-length"><?= htmlspecialchars(t('form.length')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-length" name="length" value="<?= htmlspecialchars($measureParts['length'][0]) ?>" placeholder="e.g. 12" inputmode="decimal">
                             <?= $unitSelect('length_unit', $measureParts['length'][1], $lengthUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-width"><?= htmlspecialchars(t('form.width')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-width" name="width" value="<?= htmlspecialchars($measureParts['width'][0]) ?>" placeholder="e.g. 8" inputmode="decimal">
                             <?= $unitSelect('width_unit', $measureParts['width'][1], $lengthUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-height"><?= htmlspecialchars(t('form.height')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-height" name="height" value="<?= htmlspecialchars($measureParts['height'][0]) ?>" placeholder="e.g. 5" inputmode="decimal">
                             <?= $unitSelect('height_unit', $measureParts['height'][1], $lengthUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-diameter"><?= htmlspecialchars(t('form.diameter')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-diameter" name="diameter" value="<?= htmlspecialchars($measureParts['diameter'][0]) ?>" placeholder="e.g. 10" inputmode="decimal">
                             <?= $unitSelect('diameter_unit', $measureParts['diameter'][1], $lengthUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-weight"><?= htmlspecialchars(t('form.weight')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-weight" name="weight" value="<?= htmlspecialchars($measureParts['weight'][0]) ?>" placeholder="e.g. 320" inputmode="decimal">
                             <?= $unitSelect('weight_unit', $measureParts['weight'][1], $weightUnits) ?>
                         </div>
@@ -218,37 +218,37 @@ if ($attrRows === []) {
             </div>
             <div data-form-lang="mm">
                 <div class="row g-3">
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-length-mm"><?= htmlspecialchars(t('form.length_mm')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-length-mm" name="length_mm" value="<?= htmlspecialchars($measureParts['length_mm'][0]) ?>" placeholder="ဥပမာ။ ၁၂" inputmode="decimal">
                             <?= $unitSelect('length_unit_mm', $measureParts['length_mm'][1], $lengthMmUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-width-mm"><?= htmlspecialchars(t('form.width_mm')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-width-mm" name="width_mm" value="<?= htmlspecialchars($measureParts['width_mm'][0]) ?>" placeholder="ဥပမာ။ ၈" inputmode="decimal">
                             <?= $unitSelect('width_unit_mm', $measureParts['width_mm'][1], $lengthMmUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-height-mm"><?= htmlspecialchars(t('form.height_mm')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-height-mm" name="height_mm" value="<?= htmlspecialchars($measureParts['height_mm'][0]) ?>" placeholder="ဥပမာ။ ၅" inputmode="decimal">
                             <?= $unitSelect('height_unit_mm', $measureParts['height_mm'][1], $lengthMmUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-diameter-mm"><?= htmlspecialchars(t('form.diameter_mm')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-diameter-mm" name="diameter_mm" value="<?= htmlspecialchars($measureParts['diameter_mm'][0]) ?>" placeholder="ဥပမာ။ ၁၀" inputmode="decimal">
                             <?= $unitSelect('diameter_unit_mm', $measureParts['diameter_mm'][1], $lengthMmUnits) ?>
                         </div>
                     </div>
-                    <div class="col-6 col-md-4">
+                    <div class="col-12 col-md-6">
                         <label class="form-label" for="ex-weight-mm"><?= htmlspecialchars(t('form.weight_mm')) ?></label>
-                        <div class="input-group measure-input">
+                        <div class="measure-input">
                             <input class="form-control" id="ex-weight-mm" name="weight_mm" value="<?= htmlspecialchars($measureParts['weight_mm'][0]) ?>" placeholder="ဥပမာ။ ၃၂၀" inputmode="decimal">
                             <?= $unitSelect('weight_unit_mm', $measureParts['weight_mm'][1], $weightMmUnits) ?>
                         </div>

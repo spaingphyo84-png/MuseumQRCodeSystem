@@ -907,13 +907,22 @@ html[lang="mm"] .side-nav button {
   white-space: nowrap;
 }
 
+.measure-input {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.measure-input > .form-control,
 .measure-input .measure-unit {
-  flex: 0 0 82px;
-  width: 82px;
+  width: 100%;
+  min-width: 0;
+  max-width: none;
+}
+
+.measure-input .measure-unit {
+  font-size: 0.9375rem;
 }
 
 html[lang="mm"] .measure-input .measure-unit {
-  flex-basis: 118px;
-  width: 118px;
   font-size: 0.875rem;
 }

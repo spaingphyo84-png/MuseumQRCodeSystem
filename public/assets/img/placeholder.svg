@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="No image available">
   <rect width="800" height="600" fill="#f5f0e6"/>
   <rect x="8" y="8" width="784" height="584" fill="none" stroke="#d4af37" stroke-width="4"/>
-  <g fill="#7a5c12" font-family="Georgia, serif" text-anchor="middle">
+  <g fill="#7a5c12" font-family="Georgia, 'Noto Sans Myanmar', sans-serif" text-anchor="middle">
     <text x="400" y="290" font-size="40">No image</text>
     <text x="400" y="340" font-size="28">ပုံမရှိပါ</text>
   </g>

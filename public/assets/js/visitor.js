@@ -13,6 +13,7 @@
           play: "ဆလိုက်ရှိုး ပြန်ဖွင့်ရန်",
           spec: {
             category: "အမျိုးအစား",
+            material: "ပြုလုပ်ထားသည့် ပစ္စည်း",
             period: "ခေတ်ကာလ",
             discovery: "တွေ့ရှိကာလ",
             note: "မှတ်ချက်",
@@ -38,6 +39,7 @@
           play: "Play slideshow",
           spec: {
             category: "Type",
+            material: "Material",
             period: "Period",
             discovery: "Discovery period",
             note: "Note",
@@ -341,6 +343,7 @@
       // ---------- Object details (spec list) ----------
       const SPEC_ORDER = [
         "category",
+        "material",
         "period",
         "discovery",
         "note",

@@ -22,7 +22,7 @@ $DB_PASS = getenv('DB_PASS') ?: 'qrpass123';        // <‑‑ change this to th
 $BASE_URL = getenv('APP_BASE_URL') ?: 'http://192.168.10.20';   // adjust to your network's IP address
 
 // Feature flags – toggle optional capabilities
-$enablePrinting = false;   // set true when a printer is available
+$enablePrinting = true;   // set true when a printer is available
 
 // Directory where uploaded images and generated QR PNGs are stored.
 // Must be writable by the web server user (www‑data, _www, etc.)

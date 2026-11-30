@@ -77,6 +77,18 @@
 
 html[lang="mm"] {
   --fs-scale: 0.98;
+  --mm-font: "Noto Sans Myanmar", "Inter", system-ui, sans-serif;
+}
+
+html[lang="mm"] body,
+html[lang="mm"] h1, html[lang="mm"] .h1,
+html[lang="mm"] h2, html[lang="mm"] .h2,
+html[lang="mm"] h3, html[lang="mm"] .h3,
+html[lang="mm"] h4, html[lang="mm"] .h4,
+html[lang="mm"] h5, html[lang="mm"] .h5,
+html[lang="mm"] h6, html[lang="mm"] .h6,
+html[lang="mm"] .modal-title, html[lang="mm"] .card-title, html[lang="mm"] .navbar-brand {
+  font-family: var(--mm-font);
 }
 
 body {
@@ -132,6 +144,23 @@ h6, .h6 { font-size: calc(1rem * var(--fs-scale)); }
   --bs-btn-active-bg: rgba(122, 92, 18, 0.14);
   --bs-btn-active-border-color: var(--museum-border);
   --bs-btn-active-color: var(--museum-gold-deep);
+  --bs-btn-focus-shadow-rgb: 122, 92, 18;
+}
+
+.dropdown-menu {
+  --bs-dropdown-link-active-bg: var(--museum-gold-deep);
+  --bs-dropdown-link-active-color: #fff;
+  --bs-dropdown-link-hover-bg: rgba(122, 92, 18, 0.08);
+}
+
+.lang-dropdown .btn:focus-visible {
+  box-shadow: 0 0 0 0.25rem rgba(122, 92, 18, 0.25);
+}
+
+.lang-dropdown .dropdown-item.active,
+.lang-dropdown .dropdown-item:active {
+  background-color: var(--museum-gold-deep);
+  color: #fff;
 }
 
 .form-control:focus,
@@ -356,6 +385,15 @@ h6, .h6 { font-size: calc(1rem * var(--fs-scale)); }
   margin-top: 0.25rem;
   font-size: 0.85rem;
   color: var(--museum-muted);
+}
+
+.activity-link {
+  color: var(--bs-link-color);
+}
+
+.activity-link:hover,
+.activity-link:focus-visible {
+  color: var(--bs-link-hover-color);
 }
 
 .activity-time {
@@ -601,6 +639,32 @@ code {
   word-break: break-all;
 }
 
+.qr-url-line {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.copy-url-btn {
+  padding: 0.2rem 0.45rem;
+  line-height: 1;
+}
+
+.copy-url-btn .ico {
+  width: 14px;
+  height: 14px;
+}
+
+.btn-outline-secondary.copy-url-btn.is-copied {
+  --bs-btn-color: var(--museum-gold-deep);
+  --bs-btn-border-color: var(--museum-gold-deep);
+  --bs-btn-hover-bg: rgba(122, 92, 18, 0.12);
+  --bs-btn-hover-border-color: var(--museum-gold-deep);
+  --bs-btn-hover-color: var(--museum-gold-deep);
+}
+
 /* ---------- Myanmar (mm) typography ----------
    Myanmar glyphs are taller than Latin and their stacked diacritics clip at
    Latin line-heights, so when the UI is Burmese we relax line-height while
@@ -688,6 +752,14 @@ html[lang="mm"] .side-nav button {
 .room-card {
   overflow: hidden;
   border-color: var(--museum-border);
+  border-radius: 14px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.room-card:hover {
+  border-color: var(--museum-gold-deep);
+  box-shadow: 0 8px 24px rgba(63, 48, 12, 0.16);
+  transform: translateY(-2px);
 }
 
 .room-card-media {
@@ -717,7 +789,18 @@ html[lang="mm"] .side-nav button {
 }
 
 .room-card-media-empty {
-  background: linear-gradient(135deg, #5a4b2f, #2a2419 60%, #14110b);
+  background:
+    radial-gradient(circle at 18% 18%, rgba(212, 175, 55, 0.22), transparent 46%),
+    linear-gradient(135deg, #f5f0e6, #e7d6b4 60%, #d8c294);
+}
+
+.room-card-media-empty::after {
+  content: "";
+  position: absolute;
+  inset: 10px;
+  border: 1px solid rgba(122, 92, 18, 0.18);
+  border-radius: 8px;
+  pointer-events: none;
 }
 
 .room-card-shade {
@@ -742,6 +825,17 @@ html[lang="mm"] .side-nav button {
 .room-card-title {
   font-weight: 600;
   line-height: 1.35;
+}
+
+.room-card-description {
+  display: -webkit-box;
+  min-height: 3.4em;
+  overflow: hidden;
+  color: var(--museum-muted);
+  font-size: 0.9rem;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
 }
 
 .room-filter-card .room-card-title {
@@ -770,14 +864,56 @@ html[lang="mm"] .side-nav button {
   background: rgba(17, 24, 39, 0.72);
 }
 
+.room-filter-card-empty,
+.room-filter-card-empty:hover {
+  color: var(--museum-ink);
+}
+
+.room-filter-card-empty .room-card-shade,
+.room-filter-card-empty.active .room-card-shade {
+  background: linear-gradient(180deg, rgba(245, 240, 230, 0.04), rgba(245, 240, 230, 0.58));
+}
+
+.room-filter-card-empty .room-card-title {
+  color: var(--museum-ink);
+  text-shadow: none;
+}
+
+.room-card-empty .room-card-count-badge,
+.room-filter-card-empty .room-card-count-badge {
+  background: rgba(122, 92, 18, 0.88);
+}
+
+.room-empty-state {
+  background: linear-gradient(135deg, #f5f0e6, #fbf8f1);
+  box-shadow: inset 4px 0 0 var(--museum-gold);
+}
+
 .room-card .card-body {
-  min-height: 170px;
+  min-height: 190px;
+  padding: 1rem;
 }
 
 .room-card .card-title {
   font-size: 1.1rem;
 }
 
+.room-card-actions {
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--museum-border);
+}
+
 .room-card .btn {
   white-space: nowrap;
+}
+
+.measure-input .measure-unit {
+  flex: 0 0 82px;
+  width: 82px;
+}
+
+html[lang="mm"] .measure-input .measure-unit {
+  flex-basis: 118px;
+  width: 118px;
+  font-size: 0.875rem;
 }

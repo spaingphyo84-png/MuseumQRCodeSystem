@@ -31,7 +31,7 @@ $lang = admin_lang();
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title><?= htmlspecialchars($pageTitle) ?> – <?= htmlspecialchars(t('app.title')) ?></title>
     <link rel="stylesheet" href="/admin/assets/vendor/bootstrap/bootstrap.min.css">
-    <link rel="stylesheet" href="/admin/assets/admin.css">
+    <link rel="stylesheet" href="/admin/assets/admin.css?v=<?= (int)(filemtime(__DIR__ . '/../assets/admin.css') ?: 1) ?>">
 </head>
 <body>
 <?php if ($showNav): ?>
@@ -54,6 +54,10 @@ $lang = admin_lang();
         <header class="topbar">
             <span class="who-name"><?= htmlspecialchars((string)($_SESSION['username'] ?? '')) ?></span>
             <div class="topbar-actions">
+                <a class="btn btn-outline-secondary btn-sm" href="/admin/change_password.php" aria-label="<?= htmlspecialchars(t('nav.password')) ?>" title="<?= htmlspecialchars(t('nav.password')) ?>">
+                    <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+                    <span class="d-none d-sm-inline"><?= htmlspecialchars(t('nav.password')) ?></span>
+                </a>
                 <div class="dropdown lang-dropdown">
                     <button type="button" class="btn btn-outline-secondary btn-sm dropdown-toggle" data-bs-toggle="dropdown" aria-expanded="false" aria-label="<?= htmlspecialchars(t('nav.language')) ?>">
                         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.6 2.7 2.6 15.3 0 18M12 3c-2.6 2.7-2.6 15.3 0 18"/></svg>

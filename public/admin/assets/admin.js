@@ -20,6 +20,52 @@
     bootstrap.Toast.getOrCreateInstance(el, { delay: 4500 }).show();
   };
 
+  document.addEventListener('submit', function (event) {
+    const form = event.target;
+    if (!(form instanceof HTMLFormElement) || !form.classList.contains('admin-form')) return;
+
+    const missing = [];
+    const seenPairs = new Set();
+    form.querySelectorAll('[data-lang-pair]').forEach(function (field) {
+      const pair = field.dataset.langPair;
+      if (!pair || seenPairs.has(pair)) return;
+      seenPairs.add(pair);
+
+      const group = Array.from(form.querySelectorAll('[data-lang-pair]')).filter(function (candidate) {
+        return candidate.dataset.langPair === pair;
+      });
+      const hasValue = group.some(function (candidate) {
+        return typeof candidate.value === 'string' && candidate.value.trim() !== '';
+      });
+      if (!hasValue && group.length > 0) {
+        missing.push(group[0]);
+      }
+    });
+
+    form.querySelectorAll('[required]:not([data-lang-pair])').forEach(function (field) {
+      if (typeof field.value === 'string' && field.value.trim() === '') {
+        missing.push(field);
+      }
+    });
+
+    if (missing.length === 0) return;
+
+    event.preventDefault();
+    const first = missing[0];
+    const section = first.closest('[data-form-lang]');
+    if (section) {
+      const lang = section.dataset.formLang;
+      if (lang && form.dataset.activeLang !== lang) {
+        window.setFormLang(lang);
+      }
+    }
+    if (typeof first.focus === 'function') first.focus();
+
+    const message = (window.ADMIN_I18N && window.ADMIN_I18N.requiredData)
+      || 'Required data is missing. Please fill at least one language.';
+    window.adminToast(message, 'danger');
+  });
+
   window.setFormLang = function (lang) {
     const form = document.querySelector('.admin-form');
     if (form) form.dataset.activeLang = lang;
@@ -49,8 +95,11 @@
       '<div class="col-auto"><button type="button" class="btn btn-outline-danger btn-sm attr-remove" aria-label="Remove row">&times;</button></div>';
     const inputs = row.querySelectorAll('input');
     inputs[0].placeholder = i18n.attrKey || 'Key';
-    inputs[1].placeholder = i18n.attrValueEn || 'Value (English)';
-    inputs[2].placeholder = i18n.attrValueMm || 'Value (မြန်မာ)';
+    inputs[0].setAttribute('aria-label', i18n.attrKey || 'Key');
+    inputs[1].placeholder = i18n.attrValueEn || 'Value';
+    inputs[1].setAttribute('aria-label', i18n.attrValueEn || 'Value');
+    inputs[2].placeholder = i18n.attrValueMm || 'တန်ဖိုး';
+    inputs[2].setAttribute('aria-label', i18n.attrValueMm || 'တန်ဖိုး');
     const lang = (document.querySelector('.admin-form') || {}).dataset || {};
     const active = lang.activeLang || document.documentElement.lang || 'en';
     row.querySelectorAll('[data-lang-label]').forEach(function (div) {
@@ -183,6 +232,9 @@
       })
       .then(function (html) {
         body.innerHTML = html;
+        body.querySelectorAll('form.admin-form').forEach(function (form) {
+          form.setAttribute('novalidate', 'novalidate');
+        });
         if (typeof onLoad === 'function') onLoad();
       })
       .catch(function () {

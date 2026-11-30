@@ -39,6 +39,7 @@
 <script>
     window.ADMIN_I18N = {
         loadError: <?= json_encode(t('form.load_error'), JSON_UNESCAPED_UNICODE) ?>,
+        requiredData: <?= json_encode(t('form.required_data'), JSON_UNESCAPED_UNICODE) ?>,
         deleteMessage: <?= json_encode(t('ex.delete_message'), JSON_UNESCAPED_UNICODE) ?>,
         confirmTitle: <?= json_encode(t('confirm.title'), JSON_UNESCAPED_UNICODE) ?>,
         confirmOk: <?= json_encode(t('confirm.ok'), JSON_UNESCAPED_UNICODE) ?>,

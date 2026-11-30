@@ -61,11 +61,13 @@ $scaleMax = max($tickCount, (int)ceil($maxDaily / $tickCount) * $tickCount);
 $labelStep = max(1, (int)ceil(count($chart) / 6));
 
 $topStmt = $pdo->prepare(
-    'SELECT COALESCE(e.name, v.exhibit_name) AS name, COUNT(*) AS views
+    'SELECT e.name AS name_en, e.name_mm AS name_mm, v.exhibit_name AS tracked_name,
+            v.exhibit_name_en AS tracked_name_en, v.exhibit_name_mm AS tracked_name_mm,
+            COUNT(*) AS views
      FROM exhibit_views v
      LEFT JOIN exhibits e ON e.id = v.exhibit_id
      WHERE v.viewed_at >= ?
-     GROUP BY v.exhibit_id, v.exhibit_name, e.name
+     GROUP BY v.exhibit_id, v.exhibit_name, v.exhibit_name_en, v.exhibit_name_mm, e.name, e.name_mm
      ORDER BY views DESC
      LIMIT 10'
 );
@@ -73,12 +75,12 @@ $topStmt->execute([$since]);
 $top = $topStmt->fetchAll(PDO::FETCH_ASSOC);
 
 $roomStmt = $pdo->prepare(
-    'SELECT r.name AS name, COUNT(*) AS views
+    'SELECT r.name AS name_en, r.name_mm AS name_mm, COUNT(*) AS views
      FROM exhibit_views v
      LEFT JOIN exhibits e ON e.id = v.exhibit_id
      LEFT JOIN rooms r ON r.id = e.room_id
      WHERE v.viewed_at >= ?
-     GROUP BY r.id, r.name
+     GROUP BY r.id, r.name, r.name_mm
      ORDER BY views DESC
      LIMIT 10'
 );
@@ -106,7 +108,7 @@ require __DIR__ . '/lib/_header.php';
         <div class="card stat-card h-100">
             <div class="card-body">
                 <span class="stat-label"><?= htmlspecialchars(t('an.views')) ?></span>
-                <span class="stat-value"><?= (int)$totals['views'] ?></span>
+                <span class="stat-value"><?= htmlspecialchars(localized_digits((string)(int)$totals['views'])) ?></span>
                 <span class="stat-note"><?= htmlspecialchars(t('an.views_note')) ?></span>
             </div>
         </div>
@@ -115,7 +117,7 @@ require __DIR__ . '/lib/_header.php';
         <div class="card stat-card h-100">
             <div class="card-body">
                 <span class="stat-label"><?= htmlspecialchars(t('an.exhibits')) ?></span>
-                <span class="stat-value"><?= (int)$totals['exhibits'] ?></span>
+                <span class="stat-value"><?= htmlspecialchars(localized_digits((string)(int)$totals['exhibits'])) ?></span>
                 <span class="stat-note"><?= htmlspecialchars(t('an.exhibits_note')) ?></span>
             </div>
         </div>
@@ -133,7 +135,7 @@ require __DIR__ . '/lib/_header.php';
                     $y = (int)round($padTop + $plotHeight - ($tick / $tickCount) * $plotHeight);
                     ?>
                     <line class="analytics-grid" x1="<?= $padLeft ?>" y1="<?= $y ?>" x2="<?= $chartWidth - $padRight ?>" y2="<?= $y ?>" />
-                    <text class="analytics-axis-label" x="<?= $padLeft - 8 ?>" y="<?= $y + 4 ?>" text-anchor="end"><?= $value ?></text>
+                    <text class="analytics-axis-label" x="<?= $padLeft - 8 ?>" y="<?= $y + 4 ?>" text-anchor="end"><?= htmlspecialchars(localized_digits((string)$value)) ?></text>
                 <?php endfor; ?>
                 <?php foreach ($chart as $i => $point): ?>
                     <?php
@@ -141,11 +143,11 @@ require __DIR__ . '/lib/_header.php';
                     $barX = (int)round($padLeft + $i * $slot + ($slot - $barWidth) / 2);
                     $barY = $padTop + $plotHeight - $barHeight;
                     $labelX = (int)round($padLeft + $i * $slot + $slot / 2);
-                    $title = date('j M Y', strtotime($point['date'])) . ': ' . $point['views'];
+                    $title = localized_date($point['date'], true) . ': ' . localized_digits((string)$point['views']);
                     ?>
                     <rect class="analytics-bar" x="<?= $barX ?>" y="<?= $barY ?>" width="<?= (int)round($barWidth) ?>" height="<?= $barHeight ?>"><title><?= htmlspecialchars($title) ?></title></rect>
                     <?php if ($i % $labelStep === 0 || $i === count($chart) - 1): ?>
-                        <text class="analytics-axis-label" x="<?= $labelX ?>" y="<?= $chartHeight - 10 ?>" text-anchor="middle"><?= htmlspecialchars(date('j M', strtotime($point['date']))) ?></text>
+                        <text class="analytics-axis-label" x="<?= $labelX ?>" y="<?= $chartHeight - 10 ?>" text-anchor="middle"><?= htmlspecialchars(localized_date($point['date'], false, true)) ?></text>
                     <?php endif; ?>
                 <?php endforeach; ?>
             </svg>
@@ -174,10 +176,18 @@ require __DIR__ . '/lib/_header.php';
                             </thead>
                             <tbody>
                                 <?php foreach ($top as $row): ?>
-                                    <?php $name = trim((string)($row['name'] ?? '')); ?>
+                                    <?php
+                                    $name = localized_name((string)($row['name_en'] ?? ''), $row['name_mm'] ?? null);
+                                    if ($name === '') {
+                                        $name = localized_name((string)($row['tracked_name_en'] ?? ''), $row['tracked_name_mm'] ?? null);
+                                    }
+                                    if ($name === '') {
+                                        $name = trim((string)($row['tracked_name'] ?? ''));
+                                    }
+                                    ?>
                                     <tr>
                                         <td><?= htmlspecialchars($name === '' ? '—' : $name) ?></td>
-                                        <td class="text-end"><?= (int)$row['views'] ?></td>
+                                        <td class="text-end"><?= htmlspecialchars(localized_digits((string)(int)$row['views'])) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>
@@ -205,14 +215,14 @@ require __DIR__ . '/lib/_header.php';
                             <tbody>
                                 <?php foreach ($rooms as $row): ?>
                                     <?php
-                                    $roomName = trim((string)($row['name'] ?? ''));
+                                    $roomName = localized_name((string)($row['name_en'] ?? ''), $row['name_mm'] ?? null);
                                     if ($roomName === '') {
                                         $roomName = t('an.unassigned');
                                     }
                                     ?>
                                     <tr>
                                         <td><?= htmlspecialchars($roomName) ?></td>
-                                        <td class="text-end"><?= (int)$row['views'] ?></td>
+                                        <td class="text-end"><?= htmlspecialchars(localized_digits((string)(int)$row['views'])) ?></td>
                                     </tr>
                                 <?php endforeach; ?>
                             </tbody>

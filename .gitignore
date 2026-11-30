@@ -17,6 +17,9 @@ logs/
 # Docs (do not publish)
 docs/
 
+# Security reports (do not publish)
+/SECURITY_REPORT.md
+
 # Local data / uploads (do not commit real user uploads)
 public/uploads/*
 !public/uploads/.gitkeep

@@ -35,8 +35,8 @@ function track_exhibit_view(PDO $pdo, int $exhibitId): void
 
     $key = visitor_session_key();
     $stmt = $pdo->prepare(
-        'INSERT INTO exhibit_views (exhibit_id, exhibit_name, session_key, viewed_at)
-         SELECT e.id, COALESCE(NULLIF(e.name_mm, \'\'), e.name), ?, NOW()
+        'INSERT INTO exhibit_views (exhibit_id, exhibit_name, exhibit_name_en, exhibit_name_mm, session_key, viewed_at)
+         SELECT e.id, COALESCE(NULLIF(e.name_mm, \'\'), e.name), e.name, NULLIF(e.name_mm, \'\'), ?, NOW()
          FROM exhibits e
          WHERE e.id = ?
            AND NOT EXISTS (

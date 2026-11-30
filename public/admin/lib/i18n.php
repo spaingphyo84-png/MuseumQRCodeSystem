@@ -36,6 +36,7 @@ function admin_strings(): array
             'nav.logout' => 'Log out',
             'nav.language' => 'Language',
             'nav.analytics' => 'Analytics',
+            'nav.password' => 'Password',
 
             'dash.welcome' => 'Welcome back, :name',
             'dash.exhibits' => 'Exhibits',
@@ -54,6 +55,30 @@ function admin_strings(): array
             'an.days_7' => '7 days',
             'an.days_30' => '30 days',
             'an.days_90' => '90 days',
+            'an.month_1' => 'January',
+            'an.month_2' => 'February',
+            'an.month_3' => 'March',
+            'an.month_4' => 'April',
+            'an.month_5' => 'May',
+            'an.month_6' => 'June',
+            'an.month_7' => 'July',
+            'an.month_8' => 'August',
+            'an.month_9' => 'September',
+            'an.month_10' => 'October',
+            'an.month_11' => 'November',
+            'an.month_12' => 'December',
+            'an.month_short_1' => 'Jan',
+            'an.month_short_2' => 'Feb',
+            'an.month_short_3' => 'Mar',
+            'an.month_short_4' => 'Apr',
+            'an.month_short_5' => 'May',
+            'an.month_short_6' => 'Jun',
+            'an.month_short_7' => 'Jul',
+            'an.month_short_8' => 'Aug',
+            'an.month_short_9' => 'Sep',
+            'an.month_short_10' => 'Oct',
+            'an.month_short_11' => 'Nov',
+            'an.month_short_12' => 'Dec',
             'an.views' => 'Views',
             'an.views_note' => 'recorded scans in range',
             'an.exhibits' => 'Exhibits viewed',
@@ -106,7 +131,7 @@ function admin_strings(): array
             'msg.deleted' => 'Exhibit deleted.',
             'msg.invalid' => 'Name is required.',
             'msg.upload' => 'Save failed. Use a JPEG, PNG, WebP or GIF up to 2 MB.',
-            'msg.required' => 'Title and description are required in both languages.',
+            'msg.required' => 'Required data is missing. Please fill at least one language.',
             'msg.image_required' => 'At least one image is required.',
             'msg.missing' => 'That exhibit no longer exists.',
 
@@ -126,23 +151,30 @@ function admin_strings(): array
             'room.msg.created' => 'Room created.',
             'room.msg.updated' => 'Room updated.',
             'room.msg.deleted' => 'Room deleted.',
-            'room.msg.required' => 'Room name is required in both languages.',
+            'room.msg.required' => 'Required data is missing. Please fill at least one language.',
             'room.msg.missing' => 'That room no longer exists.',
             'room.form.name_en' => 'Room name (English)',
             'room.form.name_mm' => 'Room name (မြန်မာ)',
+            'room.form.description_en' => 'Room description (English)',
+            'room.form.description_mm' => 'Room description (မြန်မာ)',
+            'room.form.description_en_placeholder' => 'Briefly describe what visitors will see in this room.',
+            'room.form.description_mm_placeholder' => 'ဤအခန်းတွင် ဧည့်သည်များ မြင်ရမည့်အရာကို အကျဉ်း ဖော်ပြပါ။',
             'room.form.create' => 'Create room',
             'room.form.save' => 'Save changes',
             'room.form.not_found' => 'That room no longer exists.',
 
-            'form.name_en' => 'Name (English)',
-            'form.name_mm' => 'Name (မြန်မာ)',
+            'form.name_en' => 'Name',
+            'form.name_mm' => 'အမည်',
             'form.section_details' => 'Object details',
-            'form.category_en' => 'Type / category (English)',
-            'form.period_en' => 'Period (English)',
-            'form.discovery_en' => 'Discovery period (English)',
-            'form.category_mm' => 'Type / category (မြန်မာ)',
-            'form.period_mm' => 'Period (မြန်မာ)',
-            'form.discovery_mm' => 'Discovery period (မြန်မာ)',
+            'form.category_en' => 'Type / category',
+            'form.period_en' => 'Period',
+            'form.material_en' => 'Material',
+            'form.discovery_en' => 'Discovery period',
+            'form.category_mm' => 'အမျိုးအစား',
+            'form.period_mm' => 'ခေတ်ကာလ',
+            'form.material_mm' => 'ပြုလုပ်ထားသည့် ပစ္စည်း',
+            'form.discovery_mm' => 'တွေ့ရှိကာလ',
+            'form.unit' => 'Unit',
             'form.length' => 'Length',
             'form.length_mm' => 'အလျား',
             'form.width' => 'Width',
@@ -153,14 +185,16 @@ function admin_strings(): array
             'form.diameter_mm' => 'အချင်း',
             'form.weight' => 'Weight',
             'form.weight_mm' => 'အလေးချိန်',
-            'form.origin' => 'Origin (English)',
-            'form.origin_mm' => 'Origin (မြန်မာ)',
-            'form.free_text_hint' => 'Free text — write the value with its unit, e.g. "12 cm".',
-            'form.free_text_hint_mm' => 'စာသား လွတ်နေရာ — ယူနစ် ပါဝင်အောင် ရေးပါ၊ ဥပမာ "၁၂ စင်တီမီတာ"။',
+            'form.origin' => 'Origin',
+            'form.origin_mm' => 'မူရင်းဒေသ',
+            'form.free_text_hint' => 'Enter the number and choose a unit.',
+            'form.free_text_hint_mm' => 'တန်ဖိုး ထည့်ပြီး ယူနစ် ရွေးပါ။',
+            'form.required_data' => 'Required data is missing. Please fill at least one language.',
+            'form.lang_hint' => 'Add both languages when possible. If one is blank, the other language will be used.',
             'form.custom_hint' => 'Shown on the visitor page under object details. Leave the key blank to skip a row.',
             'form.section_desc' => 'Description',
-            'form.description_en' => 'Description (English)',
-            'form.description_mm' => 'Description (မြန်မာ)',
+            'form.description_en' => 'Description',
+            'form.description_mm' => 'ဖော်ပြချက်',
             'form.images' => 'Images',
             'form.images_hint' => 'Drag a thumbnail to reorder. The first image is the cover.',
             'form.no_images' => 'No images yet.',
@@ -169,10 +203,10 @@ function admin_strings(): array
             'form.remove' => 'Remove',
             'form.custom' => 'Custom attributes',
             'form.key' => 'Key',
-            'form.note' => 'Note (English)',
-            'form.note_mm' => 'Note (မြန်မာ)',
-            'form.value_en' => 'Value (English)',
-            'form.value_mm' => 'Value (မြန်မာ)',
+            'form.note' => 'Note',
+            'form.note_mm' => 'မှတ်ချက်',
+            'form.value_en' => 'Value',
+            'form.value_mm' => 'တန်ဖိုး',
             'form.add_attr' => 'Add another attribute',
             'form.room' => 'Room',
             'form.room_none' => 'Unassigned',
@@ -200,11 +234,33 @@ function admin_strings(): array
             'login.error_role' => 'This account does not have admin access.',
             'login.error_locked' => 'Too many failed attempts. Try again in :minutes minute(s).',
 
+            'pwd.title' => 'Change password',
+            'pwd.subtitle' => 'Update the password for :name.',
+            'pwd.current' => 'Current password',
+            'pwd.new' => 'New password',
+            'pwd.confirm' => 'Confirm new password',
+            'pwd.hint' => 'Use at least 8 characters.',
+            'pwd.submit' => 'Change password',
+            'pwd.changed' => 'Password changed successfully.',
+            'pwd.audit' => 'Password changed',
+            'pwd.error_required' => 'Enter your current password and the new password twice.',
+            'pwd.error_length' => 'The new password must be at least 8 characters.',
+            'pwd.error_match' => 'The new passwords do not match.',
+            'pwd.error_same' => 'Choose a new password different from the current one.',
+            'pwd.error_current' => 'The current password is incorrect.',
+            'pwd.error_generic' => 'Could not change the password. Please try again.',
+
             'qr.title' => 'QR code for exhibit #:id',
             'qr.url' => 'Encoded URL:',
+            'qr.copy' => 'Copy URL',
+            'qr.copied' => 'Copied',
+            'qr.copy_failed' => 'Could not copy. Select the URL and copy it manually.',
             'qr.download' => 'Download PNG',
             'qr.back' => 'Back to list',
             'qr.printed' => 'Print job sent to the default printer.',
+            'qr.print' => 'Print QR',
+            'qr.print_disabled' => 'Printing is disabled. Enable $enablePrinting in config/config.php when a printer is available.',
+            'qr.print_blocked' => 'Allow pop-ups to print the QR code.',
             'qr.invalid' => 'Invalid exhibit ID.',
         ],
         'mm' => [
@@ -217,6 +273,7 @@ function admin_strings(): array
             'nav.logout' => 'ထွက်ရန်',
             'nav.language' => 'ဘာသာစကား',
             'nav.analytics' => 'ခွဲခြမ်းစိတ်ဖြာမှု',
+            'nav.password' => 'စကားဝှက်',
 
             'dash.welcome' => 'ပြန်လည်ကြိုဆိုပါသည်၊ :name',
             'dash.exhibits' => 'ပြပွဲပစ္စည်းများ',
@@ -235,6 +292,30 @@ function admin_strings(): array
             'an.days_7' => '၇ ရက်',
             'an.days_30' => '၃၀ ရက်',
             'an.days_90' => '၉၀ ရက်',
+            'an.month_1' => 'ဇန်နဝါရီ',
+            'an.month_2' => 'ဖေဖော်ဝါရီ',
+            'an.month_3' => 'မတ်',
+            'an.month_4' => 'ဧပြီ',
+            'an.month_5' => 'မေ',
+            'an.month_6' => 'ဇွန်',
+            'an.month_7' => 'ဇူလိုင်',
+            'an.month_8' => 'ဩဂုတ်',
+            'an.month_9' => 'စက်တင်ဘာ',
+            'an.month_10' => 'အောက်တိုဘာ',
+            'an.month_11' => 'နိုဝင်ဘာ',
+            'an.month_12' => 'ဒီဇင်ဘာ',
+            'an.month_short_1' => 'ဇန်',
+            'an.month_short_2' => 'ဖေ',
+            'an.month_short_3' => 'မတ်',
+            'an.month_short_4' => 'ဧပြီ',
+            'an.month_short_5' => 'မေ',
+            'an.month_short_6' => 'ဇွန်',
+            'an.month_short_7' => 'ဇူ',
+            'an.month_short_8' => 'ဩဂု',
+            'an.month_short_9' => 'စက်',
+            'an.month_short_10' => 'အောက်',
+            'an.month_short_11' => 'နို',
+            'an.month_short_12' => 'ဒီ',
             'an.views' => 'ကြည့်ရှုမှု',
             'an.views_note' => 'ကာလအတွင်း မှတ်တမ်းတင်ထားသော စကင်ဖတ်မှု',
             'an.exhibits' => 'ကြည့်ရှုထားသော ပြပွဲပစ္စည်း',
@@ -287,7 +368,7 @@ function admin_strings(): array
             'msg.deleted' => 'ပြပွဲပစ္စည်းကို ဖျက်ပြီးပါပြီ။',
             'msg.invalid' => 'အမည် ထည့်ရန် လိုအပ်ပါသည်။',
             'msg.upload' => 'သိမ်းဆည်းမှု မအောင်မြင်ပါ။ JPEG၊ PNG၊ WebP သို့မဟုတ် GIF (2 MB အောက်) ကို အသုံးပြုပါ။',
-            'msg.required' => 'ခေါင်းစဉ်နှင့် အကြောင်းအရာကို ဘာသာစုံ ဖြည့်ရန် လိုအပ်သည်။',
+            'msg.required' => 'လိုအပ်သော အချက်အလက် ပျောက်နေပါသည်။ ဘာသာတစ်ခုခု ဖြည့်ပါ။',
             'msg.image_required' => 'ဓာတ်ပုံ အနည်းဆုံး ၁ ပုံ ထည့်ရန် လိုအပ်သည်။',
             'msg.missing' => 'ထိုပြပွဲပစ္စည်း မရှိတော့ပါ။',
 
@@ -307,23 +388,30 @@ function admin_strings(): array
             'room.msg.created' => 'အခန်းကို ဖန်တီးပြီးပါပြီ။',
             'room.msg.updated' => 'အခန်းကို ပြင်ဆင်ပြီးပါပြီ။',
             'room.msg.deleted' => 'အခန်းကို ဖျက်ပြီးပါပြီ။',
-            'room.msg.required' => 'အခန်းအမည်ကို ဘာသာစုံ ဖြည့်ရန် လိုအပ်သည်။',
+            'room.msg.required' => 'လိုအပ်သော အချက်အလက် ပျောက်နေပါသည်။ ဘာသာတစ်ခုခု ဖြည့်ပါ။',
             'room.msg.missing' => 'ထိုအခန်း မရှိတော့ပါ။',
             'room.form.name_en' => 'အခန်းအမည် (English)',
             'room.form.name_mm' => 'အခန်းအမည် (မြန်မာ)',
+            'room.form.description_en' => 'အခန်း ဖော်ပြချက် (English)',
+            'room.form.description_mm' => 'အခန်း ဖော်ပြချက် (မြန်မာ)',
+            'room.form.description_en_placeholder' => 'Briefly describe what visitors will see in this room.',
+            'room.form.description_mm_placeholder' => 'ဤအခန်းတွင် ဧည့်သည်များ မြင်ရမည့်အရာကို အကျဉ်း ဖော်ပြပါ။',
             'room.form.create' => 'အခန်း ဖန်တီးရန်',
             'room.form.save' => 'ပြောင်းလဲမှုများ သိမ်းရန်',
             'room.form.not_found' => 'ထိုအခန်း မရှိတော့ပါ။',
 
-            'form.name_en' => 'အမည် (English)',
-            'form.name_mm' => 'အမည် (မြန်မာ)',
+            'form.name_en' => 'Name',
+            'form.name_mm' => 'အမည်',
             'form.section_details' => 'အရာဝတ္တု အချက်အလက်',
-            'form.category_en' => 'အမျိုးအစား (English)',
-            'form.period_en' => 'ခေတ်ကာလ (English)',
-            'form.discovery_en' => 'တွေ့ရှိကာလ (English)',
-            'form.category_mm' => 'အမျိုးအစား (မြန်မာ)',
-            'form.period_mm' => 'ခေတ်ကာလ (မြန်မာ)',
-            'form.discovery_mm' => 'တွေ့ရှိကာလ (မြန်မာ)',
+            'form.category_en' => 'Type / category',
+            'form.period_en' => 'Period',
+            'form.material_en' => 'Material',
+            'form.discovery_en' => 'Discovery period',
+            'form.category_mm' => 'အမျိုးအစား',
+            'form.period_mm' => 'ခေတ်ကာလ',
+            'form.material_mm' => 'ပြုလုပ်ထားသည့် ပစ္စည်း',
+            'form.discovery_mm' => 'တွေ့ရှိကာလ',
+            'form.unit' => 'Unit',
             'form.length' => 'Length',
             'form.length_mm' => 'အလျား',
             'form.width' => 'Width',
@@ -334,14 +422,16 @@ function admin_strings(): array
             'form.diameter_mm' => 'အချင်း',
             'form.weight' => 'Weight',
             'form.weight_mm' => 'အလေးချိန်',
-            'form.origin' => 'မူရင်းဒေသ (English)',
-            'form.origin_mm' => 'မူရင်းဒေသ (မြန်မာ)',
-            'form.free_text_hint' => 'Free text — write the value with its unit, e.g. "12 cm".',
-            'form.free_text_hint_mm' => 'စာသား လွတ်နေရာ — ယူနစ် ပါဝင်အောင် ရေးပါ၊ ဥပမာ "၁၂ စင်တီမီတာ"။',
+            'form.origin' => 'Origin',
+            'form.origin_mm' => 'မူရင်းဒေသ',
+            'form.free_text_hint' => 'Enter the number and choose a unit.',
+            'form.free_text_hint_mm' => 'တန်ဖိုး ထည့်ပြီး ယူနစ် ရွေးပါ။',
+            'form.required_data' => 'လိုအပ်သော အချက်အလက် ပျောက်နေပါသည်။ ဘာသာတစ်ခုခု ဖြည့်ပါ။',
+            'form.lang_hint' => 'နှစ်ဘာသာစလုံး ထည့်ရန် အားပေးပါ။ တစ်ဘာသာ ဗလာဖြစ်ပါက အခြားဘာသာကို အသုံးပြုမည်။',
             'form.custom_hint' => 'ဝင်ရောက်ကြည့်ရှုသူ စာမျက်နှာရှိ ပြပွဲပစ္စည်း အချက်အလက်အောက်တွင် ပြသမည်။ ကျော်လွှားရန် ကီးကို ဗလာထားပါ။',
             'form.section_desc' => 'ဖော်ပြချက်',
-            'form.description_en' => 'ဖော်ပြချက် (English)',
-            'form.description_mm' => 'ဖော်ပြချက် (မြန်မာ)',
+            'form.description_en' => 'Description',
+            'form.description_mm' => 'ဖော်ပြချက်',
             'form.images' => 'ဓာတ်ပုံများ',
             'form.images_hint' => 'အစီအစဉ် ပြောင်းရန် ဓာတ်ပုံကို ဆွဲယူပါ။ ပထမဓာတ်ပုံသည် မျက်နှာဖုံး ဖြစ်သည်။',
             'form.no_images' => 'ဓာတ်ပုံ မရှိသေးပါ။',
@@ -349,11 +439,11 @@ function admin_strings(): array
             'form.images_note' => 'ပထမဓာတ်ပုံသည် မျက်နှာဖုံး ဖြစ်သည်။ JPEG၊ PNG၊ WebP သို့မဟုတ် GIF (2 MB အောက်)။',
             'form.remove' => 'ဖယ်ရှား',
             'form.custom' => 'အပိုဆောင်း အချက်အလက်များ',
-            'form.key' => 'ကီး (Key)',
-            'form.note' => 'မှတ်ချက် (English)',
-            'form.note_mm' => 'မှတ်ချက် (မြန်မာ)',
-            'form.value_en' => 'တန်ဖိုး (English)',
-            'form.value_mm' => 'တန်ဖိုး (မြန်မာ)',
+            'form.key' => 'ကီး',
+            'form.note' => 'Note',
+            'form.note_mm' => 'မှတ်ချက်',
+            'form.value_en' => 'Value',
+            'form.value_mm' => 'တန်ဖိုး',
             'form.add_attr' => 'အချက်အလက် ထပ်ထည့်ရန်',
             'form.room' => 'အခန်း',
             'form.room_none' => 'အခန်းမသတ်မှတ်ထားသည်',
@@ -381,11 +471,33 @@ function admin_strings(): array
             'login.error_role' => 'ဤအကောင့်တွင် စီမံခန့်ခွဲသူ အခွင့်အရေး မရှိပါ။',
             'login.error_locked' => 'မအောင်မြင်သော ကြိုးစားမှု များလွန်းသည်။ :minutes မိနစ်အကြာ ထပ်မံ ကြိုးစားပါ။',
 
+            'pwd.title' => 'စကားဝှက် ပြောင်းလဲရန်',
+            'pwd.subtitle' => ':name အတွက် စကားဝှက်ကို ပြောင်းလဲပါ။',
+            'pwd.current' => 'လက်ရှိ စကားဝှက်',
+            'pwd.new' => 'စကားဝှက်အသစ်',
+            'pwd.confirm' => 'စကားဝှက်အသစ် ပြန်လည်အတည်ပြုပါ',
+            'pwd.hint' => 'အနည်းဆုံး စာလုံး ၈ လုံး သုံးပါ။',
+            'pwd.submit' => 'စကားဝှက် ပြောင်းလဲရန်',
+            'pwd.changed' => 'စကားဝှက် အောင်မြင်စွာ ပြောင်းလဲပြီးပါသည်။',
+            'pwd.audit' => 'စကားဝှက် ပြောင်းလဲပြီး',
+            'pwd.error_required' => 'လက်ရှိ စကားဝှက်နှင့် စကားဝှက်အသစ်ကို နှစ်ကြိမ် ထည့်ပါ။',
+            'pwd.error_length' => 'စကားဝှက်အသစ်သည် အနည်းဆုံး စာလုံး ၈ လုံး ရှိရပါမည်။',
+            'pwd.error_match' => 'စကားဝှက်အသစ်များ မကိုက်ညီပါ။',
+            'pwd.error_same' => 'လက်ရှိ စကားဝှက်နှင့် မတူသော အသစ်တစ်ခု ရွေးပါ။',
+            'pwd.error_current' => 'လက်ရှိ စကားဝှက် မမှန်ပါ။',
+            'pwd.error_generic' => 'စကားဝှက် မပြောင်းလဲနိုင်ပါ။ ထပ်မံကြိုးစားပါ။',
+
             'qr.title' => 'ပြပွဲပစ္စည်း #:id အတွက် QR ကုဒ်',
             'qr.url' => 'ကုဒ်ဖြစ်သော URL:',
+            'qr.copy' => 'URL ကူးယူရန်',
+            'qr.copied' => 'ကူးယူပြီး',
+            'qr.copy_failed' => 'ကူးယူမရပါ။ URL ကို ကိုယ်တိုင်ရွေး၍ ကူးယူပါ။',
             'qr.download' => 'PNG ဒေါင်းလုဒ်',
             'qr.back' => 'စာရင်းသို့ ပြန်သွား',
             'qr.printed' => 'ပုံနှိပ်လုပ်ငန်း ပုံနှိပ်စက်သို့ ပို့ပြီးပါပြီ။',
+            'qr.print' => 'QR ပုံနှိပ်ရန်',
+            'qr.print_disabled' => 'ပုံနှိပ်ခြင်း ပိတ်ထားသည်။ ပုံနှိပ်စက်ရရှိပါက config/config.php တွင် $enablePrinting ကို ဖွင့်ပါ။',
+            'qr.print_blocked' => 'QR ကုဒ်ပုံနှိပ်ရန် pop-up များကို ခွင့်ပြုပါ။',
             'qr.invalid' => 'ပြပွဲပစ္စည်း ID မမှန်ပါ။',
         ],
     ];
@@ -393,13 +505,12 @@ function admin_strings(): array
     return $strings;
 }
 
-/**
- * @param array<string, string|int> $replace
- */
-function t(string $key, array $replace = []): string
+function t_for(string $lang, string $key, array $replace = []): string
 {
     $strings = admin_strings();
-    $lang = admin_lang();
+    if (!in_array($lang, ADMIN_LANGS, true)) {
+        $lang = ADMIN_DEFAULT_LANG;
+    }
     $text = $strings[$lang][$key] ?? $strings['en'][$key] ?? $key;
 
     foreach ($replace as $name => $value) {
@@ -409,7 +520,48 @@ function t(string $key, array $replace = []): string
     return $text;
 }
 
-function localized_room_name(string $name, ?string $nameMm): string
+/**
+ * @param array<string, string|int> $replace
+ */
+function t(string $key, array $replace = []): string
+{
+    return t_for(admin_lang(), $key, $replace);
+}
+
+function localized_digits(string $value): string
+{
+    if (admin_lang() !== 'mm') {
+        return $value;
+    }
+
+    return strtr($value, [
+        '0' => '၀',
+        '1' => '၁',
+        '2' => '၂',
+        '3' => '၃',
+        '4' => '၄',
+        '5' => '၅',
+        '6' => '၆',
+        '7' => '၇',
+        '8' => '၈',
+        '9' => '၉',
+    ]);
+}
+
+function localized_date(string $date, bool $withYear = false, bool $shortMonth = false): string
+{
+    $timestamp = strtotime($date);
+    if ($timestamp === false) {
+        return localized_digits($date);
+    }
+
+    $monthKey = $shortMonth ? 'an.month_short_' : 'an.month_';
+    $text = localized_digits((string)(int)date('j', $timestamp)) . ' ' . t($monthKey . (int)date('n', $timestamp));
+
+    return $withYear ? $text . ' ' . localized_digits((string)(int)date('Y', $timestamp)) : $text;
+}
+
+function localized_name(string $name, ?string $nameMm): string
 {
     $en = trim($name);
     $mm = trim((string)$nameMm);
@@ -419,4 +571,9 @@ function localized_room_name(string $name, ?string $nameMm): string
     }
 
     return $en !== '' ? $en : $mm;
+}
+
+function localized_room_name(string $name, ?string $nameMm): string
+{
+    return localized_name($name, $nameMm);
 }

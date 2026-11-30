@@ -10,16 +10,16 @@ $pdo = new PDO(
 );
 
 $rooms = $pdo->query(
-    'SELECT r.id, r.name, r.name_mm, COUNT(e.id) AS exhibit_count,
-            (SELECT i.path FROM exhibit_images i
-             JOIN exhibits e2 ON e2.id = i.exhibit_id
-             WHERE e2.room_id = r.id
-             ORDER BY e2.id DESC, i.sort_order, i.id
-             LIMIT 1) AS cover
-     FROM rooms r
-     LEFT JOIN exhibits e ON e.room_id = r.id
-     GROUP BY r.id, r.name, r.name_mm
-     ORDER BY r.name, r.id'
+    'SELECT r.id, r.name, r.name_mm, r.description, r.description_mm, COUNT(e.id) AS exhibit_count,
+             (SELECT i.path FROM exhibit_images i
+              JOIN exhibits e2 ON e2.id = i.exhibit_id
+              WHERE e2.room_id = r.id
+              ORDER BY e2.id DESC, i.sort_order, i.id
+              LIMIT 1) AS cover
+      FROM rooms r
+      LEFT JOIN exhibits e ON e.room_id = r.id
+      GROUP BY r.id, r.name, r.name_mm, r.description, r.description_mm
+      ORDER BY r.name, r.id'
 )->fetchAll(PDO::FETCH_ASSOC);
 
 $roomLimit = 12;
@@ -66,43 +66,44 @@ require __DIR__ . '/lib/_header.php';
             $roomId = (int)$r['id'];
             $enName = (string)$r['name'];
             $mmName = (string)($r['name_mm'] ?? '');
-            $primaryName = localized_room_name($enName, $mmName);
-            $secondaryName = $primaryName === $enName ? $mmName : $enName;
-            $searchText = trim($enName . ' ' . $mmName);
+            $roomName = localized_room_name($enName, $mmName);
+            $description = localized_name((string)($r['description'] ?? ''), $r['description_mm'] ?? null);
+            $searchText = trim($enName . ' ' . $mmName . ' ' . (string)($r['description'] ?? '') . ' ' . (string)($r['description_mm'] ?? ''));
             $isExtra = !in_array($roomId, $visibleRoomIds, true);
             $coverPath = (string)($r['cover'] ?? '');
             $coverUrl = $coverPath !== '' ? '/uploads/' . rawurlencode(basename($coverPath)) : '';
+            $isEmptyCover = $coverUrl === '';
             ?>
-            <div class="card room-card h-100 room-card-item<?= $isExtra ? ' room-card-extra' : '' ?>"
+            <div class="card room-card h-100 room-card-item<?= $isEmptyCover ? ' room-card-empty' : '' ?><?= $isExtra ? ' room-card-extra' : '' ?>"
                  data-room-card
                  data-extra="<?= $isExtra ? '1' : '0' ?>"
                  data-search="<?= htmlspecialchars($searchText, ENT_QUOTES) ?>">
-                <div class="room-card-media<?= $coverUrl === '' ? ' room-card-media-empty' : '' ?>">
-                    <?php if ($coverUrl !== ''): ?>
+                <div class="room-card-media<?= $isEmptyCover ? ' room-card-media-empty' : '' ?>">
+                    <?php if (!$isEmptyCover): ?>
                         <img src="<?= htmlspecialchars($coverUrl, ENT_QUOTES) ?>" alt="">
                     <?php endif; ?>
                     <span class="room-card-shade"></span>
                     <span class="room-card-count-badge"><?= htmlspecialchars(t('room.exhibit_count', ['count' => (int)$r['exhibit_count']])) ?></span>
                 </div>
                 <div class="card-body d-flex flex-column">
-                    <h2 class="card-title h5 mb-1"><?= htmlspecialchars($primaryName) ?></h2>
-                    <?php if ($secondaryName !== '' && $secondaryName !== $primaryName): ?>
-                        <p class="text-body-secondary small mb-3"><?= htmlspecialchars($secondaryName) ?></p>
+                    <h2 class="card-title h5 mb-2 room-card-title"><?= htmlspecialchars($roomName) ?></h2>
+                    <?php if ($description !== ''): ?>
+                        <p class="room-card-description mb-3"><?= htmlspecialchars($description) ?></p>
                     <?php else: ?>
                         <div class="mb-3"></div>
                     <?php endif; ?>
 
-                    <div class="d-flex flex-wrap gap-1 mt-auto">
+                    <div class="d-flex flex-wrap gap-1 mt-auto room-card-actions">
                         <a class="btn btn-primary btn-sm" href="exhibits.php?room_id=<?= $roomId ?>"><?= htmlspecialchars(t('room.view_exhibits')) ?></a>
                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="openRoomModal('room_form.php?id=<?= $roomId ?>', <?= htmlspecialchars(json_encode(t('room.edit')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('room.edit')) ?></button>
-                        <button type="button" class="btn btn-danger btn-sm" data-delete="<?= $roomId ?>" data-name="<?= htmlspecialchars($primaryName, ENT_QUOTES) ?>"><?= htmlspecialchars(t('room.delete')) ?></button>
+                        <button type="button" class="btn btn-danger btn-sm" data-delete="<?= $roomId ?>" data-name="<?= htmlspecialchars($roomName, ENT_QUOTES) ?>"><?= htmlspecialchars(t('room.delete')) ?></button>
                     </div>
                 </div>
             </div>
         <?php endforeach; ?>
     </div>
 <?php else: ?>
-    <div class="card">
+    <div class="card room-empty-state">
         <div class="card-body text-body-secondary"><?= htmlspecialchars(t('room.empty')) ?></div>
     </div>
 <?php endif; ?>

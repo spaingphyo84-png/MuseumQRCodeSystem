@@ -22,48 +22,74 @@ $isEdit = $id > 0;
 
 $field = static fn(string $key): string => trim((string)($_POST[$key] ?? ''));
 
+$knownUnits = ['cm', 'mm', 'kg', 'g', 'm', 'စင်တီမီတာ', 'မီလီမီတာ', 'ကီလိုဂရမ်', 'ဂရမ်', 'မီတာ'];
+$withUnit = static function (string $value, string $unitKey, string $defaultUnit) use ($field, $knownUnits): string {
+    $value = trim($value);
+    if ($value === '') {
+        return '';
+    }
+
+    foreach ($knownUnits as $unit) {
+        $pattern = '/\s*' . preg_quote($unit, '/') . '\s*$/u';
+        if (preg_match($pattern, $value)) {
+            return $value;
+        }
+    }
+
+    $unit = $field($unitKey);
+    if ($unit === '') {
+        $unit = $defaultUnit;
+    }
+
+    return $unit === '' ? $value : $value . ' ' . $unit;
+};
+
 $name = $field('name');
 $nameMm = $field('name_mm');
 $description = (string)($_POST['description'] ?? '');
 $descriptionMm = (string)($_POST['description_mm'] ?? '');
 $period = $field('historical_period');
 $periodMm = $field('historical_period_mm');
+$material = $field('material');
+$materialMm = $field('material_mm');
 $category = $field('category');
 $categoryMm = $field('category_mm');
 $discoveryPeriod = $field('discovery_period');
 $discoveryPeriodMm = $field('discovery_period_mm');
 $note = $field('note');
 $noteMm = $field('note_mm');
-$length = $field('length');
-$lengthMm = $field('length_mm');
-$width = $field('width');
-$widthMm = $field('width_mm');
-$height = $field('height');
-$heightMm = $field('height_mm');
-$diameter = $field('diameter');
-$diameterMm = $field('diameter_mm');
-$weight = $field('weight');
-$weightMm = $field('weight_mm');
+$length = $withUnit($field('length'), 'length_unit', 'cm');
+$lengthMm = $withUnit($field('length_mm'), 'length_unit_mm', 'စင်တီမီတာ');
+$width = $withUnit($field('width'), 'width_unit', 'cm');
+$widthMm = $withUnit($field('width_mm'), 'width_unit_mm', 'စင်တီမီတာ');
+$height = $withUnit($field('height'), 'height_unit', 'cm');
+$heightMm = $withUnit($field('height_mm'), 'height_unit_mm', 'စင်တီမီတာ');
+$diameter = $withUnit($field('diameter'), 'diameter_unit', 'cm');
+$diameterMm = $withUnit($field('diameter_mm'), 'diameter_unit_mm', 'စင်တီမီတာ');
+$weight = $withUnit($field('weight'), 'weight_unit', 'g');
+$weightMm = $withUnit($field('weight_mm'), 'weight_unit_mm', 'ဂရမ်');
 $origin = $field('origin');
 $roomId = (int)($_POST['room_id'] ?? 0);
 if ($roomId <= 0) {
     $roomId = null;
 }
 
-if ($name === '' || $nameMm === '' || trim($description) === '' || trim($descriptionMm) === '') {
+if (($name === '' && $nameMm === '') || (trim($description) === '' && trim($descriptionMm) === '')) {
     header('Location: exhibits.php?msg=required');
     exit;
 }
 
 $roomName = null;
+$roomNameMm = null;
 if ($roomId !== null) {
-    $roomStmt = $pdo->prepare('SELECT id, name FROM rooms WHERE id = ?');
+    $roomStmt = $pdo->prepare('SELECT id, name, name_mm FROM rooms WHERE id = ?');
     $roomStmt->execute([$roomId]);
     $roomRow = $roomStmt->fetch(PDO::FETCH_ASSOC);
     if (!$roomRow) {
         $roomId = null;
     } else {
         $roomName = (string)$roomRow['name'];
+        $roomNameMm = (string)$roomRow['name_mm'];
     }
 }
 
@@ -107,11 +133,12 @@ if (!$isEdit) {
             'INSERT INTO exhibits
                 (name, name_mm, description, description_mm, image_path, room_id,
                  historical_period, historical_period_mm,
+                 material, material_mm,
                  category, category_mm, discovery_period, discovery_period_mm,
                  note, note_mm,
                  length, length_mm, width, width_mm, height, height_mm,
                  diameter, diameter_mm, weight, weight_mm, origin, extra_attributes)
-             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
+             VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)'
         );
         $stmt->execute([
             $name,
@@ -122,6 +149,8 @@ if (!$isEdit) {
             $roomId,
             $period !== '' ? $period : null,
             $periodMm !== '' ? $periodMm : null,
+            $material !== '' ? $material : null,
+            $materialMm !== '' ? $materialMm : null,
             $category !== '' ? $category : null,
             $categoryMm !== '' ? $categoryMm : null,
             $discoveryPeriod !== '' ? $discoveryPeriod : null,
@@ -149,8 +178,8 @@ if (!$isEdit) {
             $imgStmt->execute([$newId, basename($path), $i]);
         }
 
-        $log = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, room_id, room_name, action) VALUES (?,?,?,?,?,?)');
-        $log->execute([(int)$_SESSION['user_id'], $newId, $name, $roomId, $roomName, 'create']);
+        $log = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, exhibit_name_mm, room_id, room_name, room_name_mm, action) VALUES (?,?,?,?,?,?,?,?)');
+        $log->execute([(int)$_SESSION['user_id'], $newId, $name, $nameMm, $roomId, $roomName, $roomNameMm, 'create']);
 
         $pdo->commit();
     } catch (Throwable $e) {
@@ -241,6 +270,7 @@ try {
         'UPDATE exhibits
          SET name = ?, name_mm = ?, description = ?, description_mm = ?, image_path = ?, room_id = ?,
              historical_period = ?, historical_period_mm = ?,
+             material = ?, material_mm = ?,
              category = ?, category_mm = ?, discovery_period = ?, discovery_period_mm = ?,
              note = ?, note_mm = ?,
              length = ?, length_mm = ?, width = ?, width_mm = ?, height = ?, height_mm = ?,
@@ -257,6 +287,8 @@ try {
         $roomId,
         $period !== '' ? $period : null,
         $periodMm !== '' ? $periodMm : null,
+        $material !== '' ? $material : null,
+        $materialMm !== '' ? $materialMm : null,
         $category !== '' ? $category : null,
         $categoryMm !== '' ? $categoryMm : null,
         $discoveryPeriod !== '' ? $discoveryPeriod : null,
@@ -278,8 +310,8 @@ try {
         $id,
     ]);
 
-    $audit = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, room_id, room_name, action) VALUES (?,?,?,?,?,?)');
-    $audit->execute([(int)$_SESSION['user_id'], $id, $name, $roomId, $roomName, 'update']);
+    $audit = $pdo->prepare('INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, exhibit_name_mm, room_id, room_name, room_name_mm, action) VALUES (?,?,?,?,?,?,?,?)');
+    $audit->execute([(int)$_SESSION['user_id'], $id, $name, $nameMm, $roomId, $roomName, $roomNameMm, 'update']);
 
     $pdo->commit();
 } catch (Throwable $e) {

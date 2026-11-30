@@ -48,6 +48,14 @@
       }
       html[lang="mm"] {
         --fs-scale: 0.98;
+        --mm-font: "Noto Sans Myanmar", "Inter", system-ui, sans-serif;
+      }
+
+      html[lang="mm"] body,
+      html[lang="mm"] h1,
+      html[lang="mm"] h2,
+      html[lang="mm"] .landing-card h1 {
+        font-family: var(--mm-font);
       }
 
       * {

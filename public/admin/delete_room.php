@@ -25,7 +25,7 @@ $pdo = new PDO(
 try {
     $pdo->beginTransaction();
 
-    $stmt = $pdo->prepare('SELECT id, name FROM rooms WHERE id = ?');
+    $stmt = $pdo->prepare('SELECT id, name, name_mm FROM rooms WHERE id = ?');
     $stmt->execute([$id]);
     $room = $stmt->fetch(PDO::FETCH_ASSOC);
     if (!$room) {
@@ -35,9 +35,9 @@ try {
     }
 
     $audit = $pdo->prepare(
-        'INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, room_id, room_name, action) VALUES (?,?,?,?,?,?)'
+        'INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, exhibit_name_mm, room_id, room_name, room_name_mm, action) VALUES (?,?,?,?,?,?,?,?)'
     );
-    $audit->execute([(int)$_SESSION['user_id'], null, null, $id, (string)$room['name'], 'delete']);
+    $audit->execute([(int)$_SESSION['user_id'], null, null, null, $id, (string)$room['name'], $room['name_mm'], 'delete']);
 
     $del = $pdo->prepare('DELETE FROM rooms WHERE id = ?');
     $del->execute([$id]);

@@ -21,6 +21,10 @@ $rooms = $pdo->query(
      GROUP BY r.id, r.name, r.name_mm
      ORDER BY r.name, r.id'
 )->fetchAll(PDO::FETCH_ASSOC);
+$rooms = array_values(array_filter(
+    $rooms,
+    static fn (array $room): bool => (int)$room['exhibit_count'] > 0
+));
 
 $totalExhibits = (int)$pdo->query('SELECT COUNT(*) FROM exhibits')->fetchColumn();
 $unassignedCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibits WHERE room_id IS NULL')->fetchColumn();
@@ -29,7 +33,7 @@ $roomFilter = 'all';
 $selectedRoomId = 0;
 $roomFilterValue = (string)($_GET['room_id'] ?? '');
 if ($roomFilterValue !== '') {
-    if ($roomFilterValue === '0') {
+    if ($roomFilterValue === '0' && $unassignedCount > 0) {
         $roomFilter = 'unassigned';
     } else {
         $candidate = (int)$roomFilterValue;
@@ -55,7 +59,7 @@ if ($roomFilter === 'room' && !in_array($selectedRoomId, $visibleRoomIds, true))
 $visibleRoomIds = array_map('intval', array_column($visibleRooms, 'id'));
 $hasMoreRooms = count($rooms) > $roomLimit;
 
-$exhibitSql = 'SELECT e.id, e.name, e.name_mm, e.historical_period,
+$exhibitSql = 'SELECT e.id, e.name, e.name_mm, e.historical_period, e.historical_period_mm,
                       r.name AS room_name, r.name_mm AS room_name_mm,
                       (SELECT i.path FROM exhibit_images i
                        WHERE i.exhibit_id = e.id ORDER BY i.sort_order, i.id LIMIT 1) AS cover
@@ -105,6 +109,7 @@ require __DIR__ . '/lib/_header.php';
     <button type="button" class="btn btn-primary" onclick="openExhibitModal('<?= htmlspecialchars($addFormUrl, ENT_QUOTES) ?>', <?= htmlspecialchars(json_encode(t('form.create')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('ex.add')) ?></button>
 </div>
 
+<?php if ($totalExhibits > 0): ?>
 <div class="mb-4">
     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
         <h2 class="h6 mb-0"><?= htmlspecialchars(t('ex.room_filter')) ?></h2>
@@ -114,7 +119,7 @@ require __DIR__ . '/lib/_header.php';
     </div>
 
     <div class="room-filter-grid">
-        <a class="room-filter-card room-filter-fixed<?= $roomFilter === 'all' ? ' active' : '' ?>" href="exhibits.php">
+        <a class="room-filter-card room-filter-fixed room-filter-card-empty<?= $roomFilter === 'all' ? ' active' : '' ?>" href="exhibits.php">
             <div class="room-card-media room-card-media-empty"><span class="room-card-shade"></span></div>
             <div class="room-card-overlay">
                 <span class="room-card-title"><?= htmlspecialchars(t('ex.filter_all')) ?></span>
@@ -131,15 +136,16 @@ require __DIR__ . '/lib/_header.php';
             $isExtra = !in_array($roomId, $visibleRoomIds, true);
             $coverPath = (string)($room['cover'] ?? '');
             $coverUrl = $coverPath !== '' ? '/uploads/' . rawurlencode(basename($coverPath)) : '';
+            $isEmptyCover = $coverUrl === '';
             ?>
-            <a class="room-filter-card room-filter-item<?= $isExtra ? ' room-card-extra' : '' ?><?= $isActive ? ' active' : '' ?>"
+            <a class="room-filter-card room-filter-item<?= $isEmptyCover ? ' room-filter-card-empty' : '' ?><?= $isExtra ? ' room-card-extra' : '' ?><?= $isActive ? ' active' : '' ?>"
                href="exhibits.php?room_id=<?= $roomId ?>"
                data-room-filter-card
                data-extra="<?= $isExtra ? '1' : '0' ?>"
                data-active="<?= $isActive ? '1' : '0' ?>"
                data-search="<?= htmlspecialchars($searchText, ENT_QUOTES) ?>">
-                <div class="room-card-media<?= $coverUrl === '' ? ' room-card-media-empty' : '' ?>">
-                    <?php if ($coverUrl !== ''): ?>
+                <div class="room-card-media<?= $isEmptyCover ? ' room-card-media-empty' : '' ?>">
+                    <?php if (!$isEmptyCover): ?>
                         <img src="<?= htmlspecialchars($coverUrl, ENT_QUOTES) ?>" alt="">
                     <?php endif; ?>
                     <span class="room-card-shade"></span>
@@ -151,13 +157,15 @@ require __DIR__ . '/lib/_header.php';
             </a>
         <?php endforeach; ?>
 
-        <a class="room-filter-card room-filter-fixed<?= $roomFilter === 'unassigned' ? ' active' : '' ?>" href="exhibits.php?room_id=0">
-            <div class="room-card-media room-card-media-empty"><span class="room-card-shade"></span></div>
-            <div class="room-card-overlay">
-                <span class="room-card-title"><?= htmlspecialchars(t('ex.filter_unassigned')) ?></span>
-                <span class="room-card-count-badge"><?= htmlspecialchars(t('room.exhibit_count', ['count' => $unassignedCount])) ?></span>
-            </div>
-        </a>
+        <?php if ($unassignedCount > 0): ?>
+            <a class="room-filter-card room-filter-fixed room-filter-card-empty<?= $roomFilter === 'unassigned' ? ' active' : '' ?>" href="exhibits.php?room_id=0">
+                <div class="room-card-media room-card-media-empty"><span class="room-card-shade"></span></div>
+                <div class="room-card-overlay">
+                    <span class="room-card-title"><?= htmlspecialchars(t('ex.filter_unassigned')) ?></span>
+                    <span class="room-card-count-badge"><?= htmlspecialchars(t('room.exhibit_count', ['count' => $unassignedCount])) ?></span>
+                </div>
+            </a>
+        <?php endif; ?>
     </div>
 
     <?php if ($hasMoreRooms): ?>
@@ -168,6 +176,7 @@ require __DIR__ . '/lib/_header.php';
         </div>
     <?php endif; ?>
 </div>
+<?php endif; ?>
 
 <?php if ($exhibits !== []): ?>
     <div class="mb-3">
@@ -182,7 +191,6 @@ require __DIR__ . '/lib/_header.php';
                 <tr>
                     <th scope="col" style="width:64px"></th>
                     <th scope="col"><?= htmlspecialchars(t('ex.col_name')) ?></th>
-                    <th scope="col"><?= htmlspecialchars(t('ex.col_mm')) ?></th>
                     <th scope="col"><?= htmlspecialchars(t('ex.col_period')) ?></th>
                     <th scope="col"><?= htmlspecialchars(t('ex.col_room')) ?></th>
                     <th scope="col" class="text-end"><?= htmlspecialchars(t('ex.col_actions')) ?></th>
@@ -190,7 +198,7 @@ require __DIR__ . '/lib/_header.php';
             </thead>
             <tbody>
             <?php if ($exhibits === []): ?>
-                <tr><td colspan="6" class="text-body-secondary"><?= htmlspecialchars($roomFilter === 'all' ? t('ex.empty') : t('ex.empty_filtered')) ?></td></tr>
+                <tr><td colspan="5" class="text-body-secondary"><?= htmlspecialchars($totalExhibits === 0 || $roomFilter === 'all' ? t('ex.empty') : t('ex.empty_filtered')) ?></td></tr>
             <?php endif; ?>
             <?php foreach ($exhibits as $e): ?>
                 <tr>
@@ -201,9 +209,8 @@ require __DIR__ . '/lib/_header.php';
                             <span class="d-inline-block rounded bg-body-secondary" style="width:44px;height:44px"></span>
                         <?php endif; ?>
                     </td>
-                    <td><?= htmlspecialchars((string)$e['name']) ?></td>
-                    <td><?= htmlspecialchars((string)($e['name_mm'] ?? '')) ?></td>
-                    <td><?= htmlspecialchars((string)$e['historical_period']) ?></td>
+                    <td><?= htmlspecialchars(localized_name((string)$e['name'], $e['name_mm'] === null ? null : (string)$e['name_mm'])) ?></td>
+                    <td><?= htmlspecialchars(localized_name((string)($e['historical_period'] ?? ''), $e['historical_period_mm'] === null ? null : (string)$e['historical_period_mm'])) ?></td>
                     <td>
                         <?php $room = localized_room_name((string)($e['room_name'] ?? ''), $e['room_name_mm'] === null ? null : (string)$e['room_name_mm']); ?>
                         <?php if ($room !== ''): ?>
@@ -220,7 +227,7 @@ require __DIR__ . '/lib/_header.php';
                                 <input type="hidden" name="id" value="<?= (int)$e['id'] ?>">
                                 <button class="btn btn-outline-secondary btn-sm"><?= htmlspecialchars(t('ex.qr')) ?></button>
                             </form>
-                            <button type="button" class="btn btn-danger btn-sm" data-delete="<?= (int)$e['id'] ?>" data-name="<?= htmlspecialchars((string)$e['name'], ENT_QUOTES) ?>"><?= htmlspecialchars(t('ex.delete')) ?></button>
+                            <button type="button" class="btn btn-danger btn-sm" data-delete="<?= (int)$e['id'] ?>" data-name="<?= htmlspecialchars(localized_name((string)$e['name'], $e['name_mm'] === null ? null : (string)$e['name_mm']), ENT_QUOTES) ?>"><?= htmlspecialchars(t('ex.delete')) ?></button>
                         </div>
                     </td>
                 </tr>

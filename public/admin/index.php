@@ -23,20 +23,20 @@ function time_ago(?string $timestamp): string
         return t('time.just_now');
     }
     if ($diff < 3600) {
-        return t('time.minutes', ['n' => (int)floor($diff / 60)]);
+        return t('time.minutes', ['n' => localized_digits((string)(int)floor($diff / 60))]);
     }
     if ($diff < 86400) {
-        return t('time.hours', ['n' => (int)floor($diff / 3600)]);
+        return t('time.hours', ['n' => localized_digits((string)(int)floor($diff / 3600))]);
     }
     if ($diff < 604800) {
-        return t('time.days', ['n' => (int)floor($diff / 86400)]);
+        return t('time.days', ['n' => localized_digits((string)(int)floor($diff / 86400))]);
     }
-    return date('j M Y', $t);
+    return localized_date(date('Y-m-d H:i:s', $t), true);
 }
 
 $exhibitCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibits')->fetchColumn();
 $imageCount = (int)$pdo->query('SELECT COUNT(*) FROM exhibit_images')->fetchColumn();
-$lastUpdated = $pdo->query('SELECT MAX(updated_at) FROM exhibits')->fetchColumn();
+$lastUpdated = $pdo->query('SELECT MAX(timestamp) FROM audit_log')->fetchColumn();
 
 $viewCount = 0;
 try {
@@ -48,7 +48,7 @@ try {
 }
 
 $recent = $pdo->query(
-    'SELECT a.action, a.exhibit_name, a.exhibit_id, a.room_name, a.room_id, a.timestamp, u.username
+    'SELECT a.action, a.exhibit_name, a.exhibit_name_mm, a.exhibit_id, a.room_name, a.room_name_mm, a.room_id, a.timestamp, u.username
      FROM audit_log a
      LEFT JOIN users u ON u.id = a.user_id
      ORDER BY a.id DESC
@@ -121,13 +121,13 @@ require __DIR__ . '/lib/_header.php';
                     <li class="list-group-item d-flex align-items-center gap-2 px-0 bg-transparent">
                         <span class="badge text-bg-<?= $badge ?>"><?= htmlspecialchars(t($actionKey[$action] ?? 'action.update')) ?></span>
                         <?php if (!empty($entry['exhibit_id'])): ?>
-                            <a href="exhibits.php?edit=<?= (int)$entry['exhibit_id'] ?>"><?= htmlspecialchars((string)$entry['exhibit_name']) ?></a>
+                            <a class="activity-link" href="exhibits.php?edit=<?= (int)$entry['exhibit_id'] ?>"><?= htmlspecialchars(localized_name((string)$entry['exhibit_name'], $entry['exhibit_name_mm'] ?? null)) ?></a>
                         <?php elseif (!empty($entry['room_id'])): ?>
-                            <a href="rooms.php?edit=<?= (int)$entry['room_id'] ?>"><?= htmlspecialchars((string)($entry['room_name'] ?? '')) ?></a>
+                            <a class="activity-link" href="rooms.php?edit=<?= (int)$entry['room_id'] ?>"><?= htmlspecialchars(localized_room_name((string)($entry['room_name'] ?? ''), $entry['room_name_mm'] ?? null)) ?></a>
                         <?php elseif (!empty($entry['exhibit_name'])): ?>
-                            <span><?= htmlspecialchars((string)$entry['exhibit_name']) ?></span>
+                            <span><?= htmlspecialchars(localized_name((string)$entry['exhibit_name'], $entry['exhibit_name_mm'] ?? null)) ?></span>
                         <?php elseif (!empty($entry['room_name'])): ?>
-                            <span><?= htmlspecialchars((string)$entry['room_name']) ?></span>
+                            <span><?= htmlspecialchars(localized_room_name((string)$entry['room_name'], $entry['room_name_mm'] ?? null)) ?></span>
                         <?php else: ?>
                             <span>—</span>
                         <?php endif; ?>

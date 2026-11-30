@@ -20,8 +20,10 @@ $id = (int)($_POST['id'] ?? 0);
 $isEdit = $id > 0;
 $name = trim((string)($_POST['name'] ?? ''));
 $nameMm = trim((string)($_POST['name_mm'] ?? ''));
+$description = trim((string)($_POST['description'] ?? ''));
+$descriptionMm = trim((string)($_POST['description_mm'] ?? ''));
 
-if ($name === '' || $nameMm === '') {
+if ($name === '' && $nameMm === '') {
     header('Location: rooms.php?msg=required');
     exit;
 }
@@ -38,20 +40,20 @@ try {
             exit;
         }
 
-        $stmt = $pdo->prepare('UPDATE rooms SET name = ?, name_mm = ? WHERE id = ?');
-        $stmt->execute([$name, $nameMm, $id]);
+        $stmt = $pdo->prepare('UPDATE rooms SET name = ?, name_mm = ?, description = ?, description_mm = ? WHERE id = ?');
+        $stmt->execute([$name, $nameMm, $description, $descriptionMm, $id]);
         $action = 'update';
     } else {
-        $stmt = $pdo->prepare('INSERT INTO rooms (name, name_mm) VALUES (?, ?)');
-        $stmt->execute([$name, $nameMm]);
+        $stmt = $pdo->prepare('INSERT INTO rooms (name, name_mm, description, description_mm) VALUES (?, ?, ?, ?)');
+        $stmt->execute([$name, $nameMm, $description, $descriptionMm]);
         $id = (int)$pdo->lastInsertId();
         $action = 'create';
     }
 
     $audit = $pdo->prepare(
-        'INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, room_id, room_name, action) VALUES (?,?,?,?,?,?)'
+        'INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, exhibit_name_mm, room_id, room_name, room_name_mm, action) VALUES (?,?,?,?,?,?,?,?)'
     );
-    $audit->execute([(int)$_SESSION['user_id'], null, null, $id, $name, $action]);
+    $audit->execute([(int)$_SESSION['user_id'], null, null, null, $id, $name, $nameMm, $action]);
 
     $pdo->commit();
 } catch (Throwable $e) {

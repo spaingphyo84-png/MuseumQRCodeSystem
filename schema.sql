@@ -23,6 +23,8 @@ CREATE TABLE rooms (
     id INT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,            -- English name
     name_mm VARCHAR(255),                  -- Myanmar name (falls back to name)
+    description TEXT,                      -- English description
+    description_mm TEXT,                   -- Myanmar description
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
@@ -87,8 +89,10 @@ CREATE TABLE audit_log (
     user_id INT NOT NULL,
     exhibit_id INT NULL,                   -- NULL after the exhibit is deleted
     exhibit_name VARCHAR(255) NULL,        -- snapshot so delete entries stay readable
+    exhibit_name_mm VARCHAR(255) NULL,     -- Myanmar snapshot
     room_id INT NULL,                      -- NULL for exhibit-only logs or after room deleted
     room_name VARCHAR(255) NULL,           -- snapshot so room logs stay readable
+    room_name_mm VARCHAR(255) NULL,        -- Myanmar snapshot
     action ENUM('create','update','delete') NOT NULL,
     timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
@@ -100,6 +104,8 @@ CREATE TABLE exhibit_views (
     id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     exhibit_id INT NULL,
     exhibit_name VARCHAR(255) NULL,
+    exhibit_name_en VARCHAR(255) NULL,
+    exhibit_name_mm VARCHAR(255) NULL,
     session_key CHAR(32) NOT NULL,
     viewed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     INDEX idx_views_time (viewed_at),

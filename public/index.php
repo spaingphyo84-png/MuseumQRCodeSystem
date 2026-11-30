@@ -13,7 +13,7 @@ function render_visitor_landing(): void
     <title>ရန်ကုန်အမျိုးသားပြတိုက်</title>
     <link rel="preload" href="assets/fonts/noto-serif-myanmar-600-myanmar.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/noto-sans-myanmar-myanmar.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="stylesheet" href="assets/css/visitor.css">
+    <link rel="stylesheet" href="assets/css/visitor.css?v=<?= (int)(filemtime(__DIR__ . '/assets/css/visitor.css') ?: 1) ?>">
   </head>
   <body class="landing-page">
     <main class="landing-shell">
@@ -88,7 +88,9 @@ track_exhibit_view($pdo, $requestedId);
 
 $rows = $pdo->query(
     'SELECT id, name, name_mm, description, description_mm,
+            room_id,
             historical_period, historical_period_mm,
+            material, material_mm,
             category, category_mm,
             discovery_period, discovery_period_mm, note, note_mm,
             length, length_mm, width, width_mm, height, height_mm,
@@ -101,10 +103,75 @@ foreach ($pdo->query('SELECT exhibit_id, path FROM exhibit_images ORDER BY exhib
     $imagesByExhibit[(int)$img['exhibit_id']][] = basename((string)$img['path']);
 }
 
-$idsByPeriod = [];
+$matchKeysFor = static function (?string $en, ?string $mm): array {
+    $keys = [];
+    foreach ([(string)$en, (string)$mm] as $raw) {
+        $raw = trim($raw);
+        if ($raw === '') {
+            continue;
+        }
+        $normalized = preg_replace('/\s+/u', ' ', $raw);
+        if (!is_string($normalized)) {
+            $normalized = $raw;
+        }
+        if (function_exists('mb_strtolower')) {
+            $normalized = mb_strtolower($normalized, 'UTF-8');
+        } else {
+            $normalized = strtolower($normalized);
+        }
+        $normalized = trim($normalized);
+        if ($normalized !== '') {
+            $keys[$normalized] = true;
+        }
+    }
+    return $keys;
+};
+$sharesKey = static function (array $left, array $right): bool {
+    foreach ($left as $key => $_) {
+        if (isset($right[$key])) {
+            return true;
+        }
+    }
+    return false;
+};
+$matchKeys = [];
 foreach ($rows as $row) {
-    $idsByPeriod[(string)($row['historical_period'] ?? '')][] = (int)$row['id'];
+    $matchKeys[(int)$row['id']] = [
+        'room' => (int)($row['room_id'] ?? 0),
+        'period' => $matchKeysFor($row['historical_period'] ?? null, $row['historical_period_mm'] ?? null),
+        'category' => $matchKeysFor($row['category'] ?? null, $row['category_mm'] ?? null),
+        'material' => $matchKeysFor($row['material'] ?? null, $row['material_mm'] ?? null),
+        'discovery' => $matchKeysFor($row['discovery_period'] ?? null, $row['discovery_period_mm'] ?? null),
+        'origin' => $matchKeysFor($row['origin'] ?? null, null),
+    ];
 }
+$relatedScore = static function (int $sourceId, int $targetId) use ($matchKeys, $sharesKey): int {
+    if (!isset($matchKeys[$sourceId], $matchKeys[$targetId])) {
+        return 0;
+    }
+    $left = $matchKeys[$sourceId];
+    $right = $matchKeys[$targetId];
+    $score = 0;
+    if ($left['room'] > 0 && $left['room'] === $right['room']) {
+        $score += 2;
+    }
+    if ($sharesKey($left['period'], $right['period'])) {
+        $score += 3;
+    }
+    if ($sharesKey($left['category'], $right['category'])) {
+        $score += 2;
+    }
+    if ($sharesKey($left['material'], $right['material'])) {
+        $score += 2;
+    }
+    if ($sharesKey($left['discovery'], $right['discovery'])) {
+        $score += 1;
+    }
+    if ($sharesKey($left['origin'], $right['origin'])) {
+        $score += 1;
+    }
+    return $score;
+};
 
 $exhibits = [];
 foreach ($rows as $row) {
@@ -118,19 +185,45 @@ foreach ($rows as $row) {
         $urls = ['assets/img/placeholder.svg'];
     }
 
-    $related = [];
-    foreach ($idsByPeriod[(string)($row['historical_period'] ?? '')] ?? [] as $rid) {
-        if ($rid !== $id) {
-            $related[] = $rid;
+    $relatedScores = [];
+    foreach ($rows as $otherRow) {
+        $rid = (int)$otherRow['id'];
+        if ($rid === $id) {
+            continue;
+        }
+        $score = $relatedScore($id, $rid);
+        if ($score >= 4) {
+            $relatedScores[$rid] = $score;
         }
     }
+    if ($relatedScores === []) {
+        foreach ($rows as $otherRow) {
+            $rid = (int)$otherRow['id'];
+            if ($rid === $id || !isset($matchKeys[$rid])) {
+                continue;
+            }
+            $score = $relatedScore($id, $rid);
+            if ($score >= 3 && $sharesKey($matchKeys[$id]['period'], $matchKeys[$rid]['period'])) {
+                $relatedScores[$rid] = $score;
+            }
+        }
+    }
+    $relatedIds = array_map('intval', array_keys($relatedScores));
+    usort($relatedIds, static function (int $a, int $b) use ($relatedScores): int {
+        $byScore = $relatedScores[$b] <=> $relatedScores[$a];
+        return $byScore !== 0 ? $byScore : $a <=> $b;
+    });
+    $related = array_slice($relatedIds, 0, 6);
 
+    $enTitle = trim((string)($row['name'] ?? ''));
+    $enDesc = trim((string)($row['description'] ?? ''));
     $mmTitle = trim((string)($row['name_mm'] ?? ''));
     $mmDesc = trim((string)($row['description_mm'] ?? ''));
 
     $specs = [];
     $bilingual = [
         'category' => ['category', 'category_mm'],
+        'material' => ['material', 'material_mm'],
         'period' => ['historical_period', 'historical_period_mm'],
         'discovery' => ['discovery_period', 'discovery_period_mm'],
         'note' => ['note', 'note_mm'],
@@ -214,12 +307,12 @@ foreach ($rows as $row) {
         'related' => array_slice($related, 0, 6),
         'specs' => $specs,
         'mm' => [
-            'title' => $mmTitle !== '' ? $mmTitle : (string)$row['name'],
-            'description' => $mmDesc !== '' ? $mmDesc : (string)$row['description'],
+            'title' => $mmTitle !== '' ? $mmTitle : $enTitle,
+            'description' => $mmDesc !== '' ? $mmDesc : $enDesc,
         ],
         'en' => [
-            'title' => (string)$row['name'],
-            'description' => (string)$row['description'],
+            'title' => $enTitle !== '' ? $enTitle : $mmTitle,
+            'description' => $enDesc !== '' ? $enDesc : $mmDesc,
         ],
     ];
 }
@@ -230,10 +323,17 @@ if ($firstId === 0 || !isset($exhibits[(string)$requestedId])) {
     exit;
 }
 $pageTitle = $exhibits[(string)$requestedId]['mm']['title'];
-$exhibitsJson = json_encode(
-    $exhibits,
-    JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT
-);
+$jsonFlags = JSON_UNESCAPED_UNICODE
+    | JSON_HEX_TAG
+    | JSON_HEX_AMP
+    | JSON_HEX_APOS
+    | JSON_HEX_QUOT
+    | JSON_INVALID_UTF8_SUBSTITUTE;
+try {
+    $exhibitsJson = json_encode($exhibits, $jsonFlags | JSON_THROW_ON_ERROR);
+} catch (JsonException $e) {
+    $exhibitsJson = '{}';
+}
 ?>
 <!doctype html>
 <html lang="mm">
@@ -260,7 +360,7 @@ $exhibitsJson = json_encode(
       type="font/woff2"
       crossorigin
     />
-    <link rel="stylesheet" href="assets/css/visitor.css">
+    <link rel="stylesheet" href="assets/css/visitor.css?v=<?= (int)(filemtime(__DIR__ . '/assets/css/visitor.css') ?: 1) ?>">
   </head>
   <body>
     <a class="skip-link" href="#exhibit-content" data-i18n="skip"

@@ -24,7 +24,7 @@ $pdo = new PDO(
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+06:30'"]
 );
 
-$stmt = $pdo->prepare('SELECT id, name, image_path FROM exhibits WHERE id = ?');
+$stmt = $pdo->prepare('SELECT id, name, name_mm, image_path FROM exhibits WHERE id = ?');
 $stmt->execute([$id]);
 $exhibit = $stmt->fetch(PDO::FETCH_ASSOC);
 
@@ -45,9 +45,9 @@ $pdo->beginTransaction();
 
 try {
     $audit = $pdo->prepare(
-        'INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, action) VALUES (?,?,?,?)'
+        'INSERT INTO audit_log (user_id, exhibit_id, exhibit_name, exhibit_name_mm, action) VALUES (?,?,?,?,?)'
     );
-    $audit->execute([(int)$_SESSION['user_id'], $id, $exhibit['name'], 'delete']);
+    $audit->execute([(int)$_SESSION['user_id'], $id, $exhibit['name'], $exhibit['name_mm'], 'delete']);
 
     $delete = $pdo->prepare('DELETE FROM exhibits WHERE id = ?');
     $delete->execute([$id]);

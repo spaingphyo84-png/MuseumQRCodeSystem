@@ -1,0 +1,1952 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>QR Scan – Technical Presentation</title>
+    <style>
+      :root {
+        --bg: #2c2c2c;
+        --deep: #1a1610;
+        --gold: #d4af37;
+        --gold-soft: #e6c765;
+        --white: #ffffff;
+        --text: rgba(255, 255, 255, 0.92);
+        --muted: rgba(255, 255, 255, 0.58);
+        --faint: rgba(255, 255, 255, 0.38);
+        --panel: rgba(255, 255, 255, 0.045);
+        --panel-hi: rgba(255, 255, 255, 0.075);
+        --line: rgba(212, 175, 55, 0.24);
+        --line-soft: rgba(255, 255, 255, 0.09);
+
+        /* Type scale */
+        --fs-xs: 0.875rem;
+        --fs-sm: 1rem;
+        --fs-base: 1.125rem;
+        --fs-lg: 1.25rem;
+        --fs-xl: 1.5rem;
+        --fs-title: clamp(1.9rem, 3.6vw, 3rem);
+        --fs-name: clamp(3.25rem, 7vw, 6rem);
+        --fs-display: clamp(3rem, 8vw, 6.5rem);
+      }
+
+      *,
+      *::before,
+      *::after {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+
+      body {
+        font-family:
+          "Segoe UI",
+          Inter,
+          system-ui,
+          -apple-system,
+          sans-serif;
+        background: var(--deep);
+        color: var(--text);
+        overflow: hidden;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .sprite {
+        position: absolute;
+        width: 0;
+        height: 0;
+        overflow: hidden;
+      }
+
+      .icon {
+        width: 1.5rem;
+        height: 1.5rem;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        flex: 0 0 auto;
+      }
+
+      .deck {
+        position: relative;
+        width: 100vw;
+        height: 100vh;
+        height: 100dvh;
+      }
+
+      .slide {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        background:
+          radial-gradient(
+            ellipse at 28% 62%,
+            rgba(212, 175, 55, 0.08),
+            transparent 58%
+          ),
+          var(--bg);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.4s ease;
+        isolation: isolate;
+      }
+
+      .slide.active {
+        opacity: 1;
+        pointer-events: auto;
+      }
+
+      /* Subtle falling-snow background */
+      .slide::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        z-index: -1;
+        background-image:
+          radial-gradient(
+            3px 3px at 50% 50%,
+            rgba(255, 255, 255, 0.95),
+            transparent 75%
+          ),
+          radial-gradient(
+            2.5px 2.5px at 50% 50%,
+            rgba(255, 255, 255, 0.7),
+            transparent 75%
+          ),
+          radial-gradient(
+            3.5px 3.5px at 50% 50%,
+            rgba(255, 255, 255, 0.85),
+            transparent 75%
+          ),
+          radial-gradient(
+            2px 2px at 50% 50%,
+            rgba(255, 255, 255, 0.6),
+            transparent 75%
+          );
+        background-size:
+          240px 240px,
+          180px 180px,
+          300px 300px,
+          150px 150px;
+        background-position:
+          40px 30px,
+          120px 140px,
+          200px 80px,
+          60px 200px;
+        background-repeat: repeat;
+        opacity: 0.5;
+        animation:
+          star-fall 18s linear infinite,
+          star-twinkle 6s ease-in-out infinite alternate;
+      }
+
+      @keyframes star-fall {
+        from {
+          background-position:
+            40px 30px,
+            120px 140px,
+            200px 80px,
+            60px 200px;
+        }
+        to {
+          background-position:
+            40px 270px,
+            120px 320px,
+            200px 380px,
+            60px 350px;
+        }
+      }
+
+      @keyframes star-twinkle {
+        from {
+          opacity: 0.4;
+        }
+        to {
+          opacity: 0.65;
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .slide::before {
+          animation: none;
+        }
+      }
+
+      .slide-header {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.85rem clamp(1.5rem, 4vw, 4rem);
+        background: rgba(255, 255, 255, 0.035);
+        border-bottom: 1px solid var(--line-soft);
+      }
+
+      .brand {
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      .slide-num {
+        font-size: var(--fs-sm);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        color: var(--faint);
+      }
+
+      .slide-body {
+        flex: 1;
+        min-height: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: clamp(0.85rem, 2vh, 1.6rem);
+        padding: clamp(1.25rem, 3.5vh, 2.75rem) clamp(1.5rem, 5vw, 5rem);
+      }
+
+      .slide-label {
+        display: flex;
+        align-items: center;
+        gap: 0.65rem;
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.2em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      .slide-label::before {
+        content: "";
+        width: 2rem;
+        height: 2px;
+        background: var(--gold);
+      }
+
+      .slide-title {
+        font-size: var(--fs-title);
+        font-weight: 650;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        color: var(--white);
+      }
+
+      .slide-title span {
+        color: var(--gold);
+      }
+
+      .gold-line {
+        width: 3rem;
+        height: 3px;
+        border-radius: 2px;
+        background: linear-gradient(to right, var(--gold), transparent);
+      }
+
+      .slide-sub {
+        font-size: var(--fs-base);
+        line-height: 1.55;
+        color: var(--muted);
+        max-width: 46rem;
+      }
+
+      .slide-footer {
+        flex: 0 0 auto;
+        display: flex;
+        align-items: center;
+        gap: 0.95rem;
+        padding: 0.7rem clamp(1.5rem, 4vw, 4rem);
+        background: rgba(255, 255, 255, 0.03);
+        border-top: 1px solid var(--line-soft);
+      }
+
+      .prog-dots {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+      }
+
+      .prog-dot {
+        width: 7px;
+        height: 7px;
+        border: 0;
+        padding: 0;
+        border-radius: 50%;
+        background: rgba(255, 255, 255, 0.18);
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          transform 0.2s;
+      }
+
+      .prog-dot.active {
+        background: var(--gold);
+        transform: scale(1.35);
+      }
+
+      .key-hint {
+        margin-left: auto;
+        font-size: var(--fs-sm);
+        color: var(--faint);
+      }
+
+      .nav-btn {
+        position: fixed;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 10;
+        width: 2.6rem;
+        height: 2.6rem;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: rgba(44, 44, 44, 0.9);
+        color: var(--gold);
+        font-size: var(--fs-xl);
+        line-height: 1;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          color 0.2s;
+      }
+
+      .nav-btn:hover {
+        background: var(--gold);
+        color: var(--deep);
+      }
+      .nav-btn.prev {
+        left: 0.75rem;
+      }
+      .nav-btn.next {
+        right: 0.75rem;
+      }
+      .nav-btn:disabled {
+        opacity: 0.25;
+        cursor: default;
+      }
+
+      .panel {
+        background: var(--panel);
+        border: 1px solid var(--line-soft);
+        border-radius: 16px;
+      }
+
+      .panel-gold {
+        background: linear-gradient(
+          135deg,
+          rgba(212, 175, 55, 0.12),
+          rgba(255, 255, 255, 0.035)
+        );
+        border-color: var(--line);
+      }
+
+      .eyebrow {
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .value {
+        color: var(--gold-soft);
+        font-weight: 650;
+      }
+
+      .mono {
+        font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+        letter-spacing: -0.02em;
+      }
+
+      .intro .slide-body {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        align-items: center;
+        gap: clamp(2rem, 6vw, 6rem);
+      }
+
+      .intro-copy {
+        display: grid;
+        gap: clamp(0.9rem, 2.4vh, 1.7rem);
+      }
+
+      .intro-greeting {
+        font-size: var(--fs-xl);
+        font-weight: 400;
+        color: var(--muted);
+      }
+
+      .intro-name {
+        font-size: var(--fs-name);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.045em;
+        color: var(--white);
+      }
+
+      .intro-sub {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.8rem;
+        font-size: var(--fs-base);
+        color: rgba(255, 255, 255, 0.78);
+      }
+
+      .intro-sub::before {
+        content: "";
+        width: 0.5rem;
+        height: 0.5rem;
+        border-radius: 50%;
+        background: var(--gold);
+        box-shadow: 0 0 0 5px rgba(212, 175, 55, 0.12);
+      }
+
+      .intro-visual {
+        position: relative;
+        justify-self: center;
+        display: grid;
+        place-items: center;
+        width: min(28vw, 20rem);
+        aspect-ratio: 1;
+        border: 1px solid var(--line);
+        border-radius: 28px;
+        background:
+          radial-gradient(
+            circle at 50% 45%,
+            rgba(212, 175, 55, 0.12),
+            transparent 65%
+          ),
+          var(--panel);
+      }
+
+      .intro-visual::before {
+        content: "";
+        position: absolute;
+        inset: -1.4rem;
+        border: 1px solid rgba(212, 175, 55, 0.08);
+        border-radius: 36px;
+      }
+
+      .intro-visual > svg {
+        width: 62%;
+        color: var(--gold);
+      }
+
+      .intro-monogram {
+        position: absolute;
+        bottom: 1.2rem;
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      .flow {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        align-items: stretch;
+        gap: clamp(0.5rem, 1.4vw, 1.1rem);
+      }
+
+      .flow-step {
+        position: relative;
+        padding: clamp(1rem, 2.2vh, 1.6rem) clamp(0.85rem, 1.6vw, 1.4rem);
+      }
+
+      .flow-step:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: calc(-1 * clamp(0.5rem, 1.4vw, 1.1rem));
+        width: clamp(0.5rem, 1.4vw, 1.1rem);
+        height: 1px;
+        background: var(--line);
+      }
+
+      .flow-step .icon {
+        color: var(--gold);
+        width: 1.8rem;
+        height: 1.8rem;
+        margin-bottom: 0.9rem;
+      }
+      .flow-step h3 {
+        font-size: var(--fs-lg);
+        font-weight: 650;
+        margin-bottom: 0.35rem;
+      }
+      .flow-step p {
+        font-size: var(--fs-base);
+        color: var(--muted);
+        line-height: 1.45;
+      }
+      .flow-step .num {
+        position: absolute;
+        top: 0.9rem;
+        right: 1rem;
+        color: var(--faint);
+        font-size: var(--fs-xs);
+      }
+
+      #s2 .flow {
+        --flow-gap: clamp(0.75rem, 1.8vw, 1.4rem);
+        gap: var(--flow-gap);
+        margin-top: 0.5rem;
+      }
+      #s2 .flow-step {
+        min-height: clamp(10.5rem, 25vh, 13.5rem);
+        display: flex;
+        flex-direction: column;
+        padding: clamp(1rem, 2.4vh, 1.6rem) clamp(0.9rem, 1.6vw, 1.4rem);
+      }
+      #s2 .flow-step:not(:last-child)::after {
+        right: calc(-1 * var(--flow-gap));
+        width: var(--flow-gap);
+        background: linear-gradient(to right, var(--gold), var(--line));
+      }
+      #s2 .flow-step:not(:last-child)::before {
+        content: "";
+        position: absolute;
+        top: calc(50% - 3px);
+        right: calc(-1 * var(--flow-gap) - 1px);
+        width: 6px;
+        height: 6px;
+        border-top: 1px solid var(--gold);
+        border-right: 1px solid var(--gold);
+        transform: rotate(45deg);
+        z-index: 1;
+      }
+      #s2 .flow-icon {
+        width: 3rem;
+        height: 3rem;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.07);
+        color: var(--gold);
+        margin-bottom: 1.25rem;
+      }
+      #s2 .flow-step .icon {
+        width: 1.35rem;
+        height: 1.35rem;
+        margin: 0;
+      }
+      #s2 .flow-step .num {
+        top: 1rem;
+        right: 1.1rem;
+        color: var(--gold);
+        opacity: 0.7;
+        font-weight: 700;
+      }
+      #s2 .flow-step h3 {
+        font-size: var(--fs-lg);
+        margin-top: auto;
+      }
+      #s2 .flow-step p {
+        margin-top: 0.35rem;
+      }
+      #s2 .flow-note {
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.55rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(212, 175, 55, 0.06);
+        font-size: var(--fs-base);
+        color: rgba(255, 255, 255, 0.76);
+      }
+      #s2 .flow-note .icon {
+        width: 1rem;
+        height: 1rem;
+        color: var(--gold);
+      }
+
+      .stack-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: clamp(0.6rem, 1.4vw, 1rem);
+      }
+
+      .stack-card {
+        padding: clamp(1rem, 2.4vh, 1.6rem) clamp(0.9rem, 1.5vw, 1.3rem);
+      }
+      .stack-card .icon {
+        color: var(--gold);
+        width: 1.8rem;
+        height: 1.8rem;
+        margin-bottom: 0.9rem;
+      }
+      .stack-card h3 {
+        font-size: var(--fs-lg);
+        font-weight: 650;
+      }
+
+      #s3 .stack-grid {
+        gap: clamp(0.8rem, 1.8vw, 1.4rem);
+        margin-top: 0.4rem;
+      }
+      #s3 .stack-card {
+        position: relative;
+        min-height: clamp(11rem, 26vh, 15rem);
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        padding: clamp(1.1rem, 2.6vh, 1.7rem);
+      }
+      #s3 .stack-card::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 2px;
+        background: linear-gradient(to right, var(--gold), transparent);
+      }
+      #s3 .stack-card .num {
+        position: absolute;
+        top: 0.9rem;
+        right: 1rem;
+        font-size: var(--fs-xs);
+        color: var(--faint);
+      }
+      #s3 .stack-card .icon {
+        width: 2.1rem;
+        height: 2.1rem;
+        margin-bottom: auto;
+      }
+      #s3 .tech-info {
+        margin-top: 1.4rem;
+      }
+      #s3 .tech-label {
+        display: block;
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+        margin-bottom: 0.4rem;
+      }
+      #s3 .stack-card h3 {
+        font-size: var(--fs-lg);
+        font-weight: 650;
+        margin-bottom: 0.35rem;
+      }
+      #s3 .stack-card p {
+        font-size: var(--fs-base);
+        color: var(--muted);
+      }
+
+      #s4 {
+        --arch-label: var(--fs-xs);
+        --arch-title: var(--fs-lg);
+        --arch-body: var(--fs-base);
+      }
+
+      #s4 .arch-map {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) 2.4rem minmax(
+            0,
+            1.2fr
+          ) 2.4rem minmax(0, 1fr);
+        align-items: stretch;
+        gap: clamp(0.6rem, 1.5vw, 1.2rem);
+        margin-top: 0.5rem;
+      }
+
+      #s4 .arch-column {
+        display: grid;
+        align-content: center;
+        gap: clamp(0.7rem, 1.6vh, 1rem);
+      }
+
+      #s4 .arch-col-label {
+        font-size: var(--arch-label);
+        font-weight: 700;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+
+      #s4 .arch-icon {
+        width: 2.6rem;
+        height: 2.6rem;
+        flex: 0 0 auto;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.07);
+        color: var(--gold);
+      }
+
+      #s4 .arch-icon .icon {
+        width: 1.25rem;
+        height: 1.25rem;
+        margin: 0;
+      }
+
+      #s4 .arch-node {
+        display: flex;
+        align-items: center;
+        gap: 0.8rem;
+        min-height: 4.5rem;
+        padding: clamp(0.8rem, 2vh, 1.1rem);
+        text-align: left;
+      }
+
+      #s4 .arch-node h3,
+      #s4 .arch-core h3 {
+        font-size: var(--arch-title);
+        font-weight: 650;
+      }
+
+      #s4 .arch-node p,
+      #s4 .arch-core p,
+      #s4 .arch-core-foot {
+        font-size: var(--arch-body);
+        line-height: 1.45;
+        color: var(--muted);
+      }
+
+      #s4 .arch-node p {
+        margin-top: 0.15rem;
+      }
+
+      #s4 .arch-core {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.5rem;
+        min-height: clamp(12rem, 30vh, 16rem);
+        padding: clamp(1.2rem, 3vh, 2rem);
+        text-align: center;
+      }
+
+      #s4 .arch-core .icon {
+        width: 2.4rem;
+        height: 2.4rem;
+        color: var(--gold);
+      }
+
+      #s4 .arch-core-foot {
+        width: 100%;
+        margin-top: 0.4rem;
+        padding-top: 0.7rem;
+        border-top: 1px solid var(--line-soft);
+      }
+
+      #s4 .arch-link {
+        position: relative;
+        align-self: center;
+        height: 1px;
+        background: linear-gradient(to right, var(--line), var(--gold));
+      }
+
+      #s4 .arch-link::after {
+        content: "";
+        position: absolute;
+        top: -3px;
+        right: -1px;
+        width: 6px;
+        height: 6px;
+        border-top: 1px solid var(--gold);
+        border-right: 1px solid var(--gold);
+        transform: rotate(45deg);
+      }
+
+      .point-list {
+        list-style: none;
+        display: grid;
+        gap: clamp(0.55rem, 1.4vh, 0.9rem);
+      }
+      .point-list li {
+        display: grid;
+        grid-template-columns: 1.1rem 1fr;
+        gap: 0.65rem;
+        align-items: start;
+        font-size: var(--fs-base);
+        line-height: 1.45;
+        color: rgba(255, 255, 255, 0.76);
+      }
+      .point-list li::before {
+        content: "";
+        width: 5px;
+        height: 5px;
+        margin-top: 0.55rem;
+        border-radius: 50%;
+        background: var(--gold);
+      }
+
+      #s5 {
+        --deploy-title: var(--fs-lg);
+        --deploy-body: var(--fs-base);
+      }
+
+      #s5 .deploy-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.8rem, 2vw, 1.5rem);
+        margin-top: 0.5rem;
+      }
+
+      #s5 .deploy-card {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+        min-height: clamp(11rem, 27vh, 14rem);
+        padding: clamp(1.2rem, 2.8vh, 1.8rem);
+      }
+
+      #s5 .deploy-icon {
+        width: 3rem;
+        height: 3rem;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.07);
+        color: var(--gold);
+        margin-bottom: 1.1rem;
+      }
+
+      #s5 .deploy-icon .icon {
+        width: 1.4rem;
+        height: 1.4rem;
+      }
+      #s5 .deploy-label {
+        font-size: var(--fs-xs);
+        font-weight: 700;
+        letter-spacing: 0.16em;
+        text-transform: uppercase;
+        color: var(--gold);
+      }
+      #s5 .deploy-card h3 {
+        font-size: var(--deploy-title);
+        font-weight: 650;
+        margin-top: 0.4rem;
+      }
+      #s5 .deploy-card p {
+        font-size: var(--deploy-body);
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 0.6rem;
+        max-width: 16rem;
+      }
+
+      #s6 {
+        --sec-title: var(--fs-lg);
+        --sec-body: var(--fs-base);
+      }
+
+      #s6 .sec-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.7rem, 1.6vw, 1.1rem);
+        margin-top: 0.5rem;
+      }
+
+      #s6 .sec-card {
+        display: flex;
+        flex-direction: column;
+        min-height: clamp(9rem, 22vh, 11rem);
+        padding: clamp(1rem, 2.4vh, 1.5rem);
+        border-top: 2px solid transparent;
+      }
+
+      #s6 .sec-card:hover,
+      #s6 .sec-card.panel-gold {
+        border-top-color: var(--gold);
+      }
+
+      #s6 .sec-icon {
+        width: 2.6rem;
+        height: 2.6rem;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.07);
+        color: var(--gold);
+        margin-bottom: 1rem;
+      }
+
+      #s6 .sec-icon .icon {
+        width: 1.3rem;
+        height: 1.3rem;
+      }
+      #s6 .sec-card h3 {
+        font-size: var(--sec-title);
+        font-weight: 650;
+        margin-top: auto;
+      }
+      #s6 .sec-card p {
+        font-size: var(--sec-body);
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 0.4rem;
+      }
+
+      #s7 {
+        --backup-title: var(--fs-lg);
+        --backup-body: var(--fs-base);
+      }
+
+      #s7 .backup-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: clamp(0.7rem, 1.6vw, 1.1rem);
+        margin-top: 0.5rem;
+      }
+
+      #s7 .backup-card {
+        display: flex;
+        flex-direction: column;
+        min-height: clamp(10rem, 25vh, 12rem);
+        padding: clamp(1rem, 2.4vh, 1.5rem);
+        border-top: 2px solid transparent;
+      }
+
+      #s7 .backup-card:hover,
+      #s7 .backup-card.panel-gold {
+        border-top-color: var(--gold);
+      }
+
+      #s7 .backup-icon {
+        width: 2.6rem;
+        height: 2.6rem;
+        display: grid;
+        place-items: center;
+        border: 1px solid var(--line);
+        border-radius: 50%;
+        background: rgba(212, 175, 55, 0.07);
+        color: var(--gold);
+        margin-bottom: 1rem;
+      }
+
+      #s7 .backup-icon .icon {
+        width: 1.3rem;
+        height: 1.3rem;
+      }
+      #s7 .backup-card h3 {
+        font-size: var(--backup-title);
+        font-weight: 650;
+        margin-top: auto;
+      }
+      #s7 .backup-card p {
+        font-size: var(--backup-body);
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 0.4rem;
+      }
+
+      #s7 .backup-stats {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.6rem, 1.4vw, 1rem);
+      }
+
+      #s7 .backup-stat {
+        display: flex;
+        align-items: baseline;
+        justify-content: space-between;
+        gap: 0.75rem;
+        padding: clamp(0.7rem, 1.6vh, 1rem) 1.1rem;
+        background: var(--panel);
+        border: 1px solid var(--line-soft);
+        border-radius: 12px;
+      }
+
+      #s7 .backup-stat .label {
+        font-size: var(--backup-body);
+        color: var(--muted);
+      }
+      #s7 .backup-stat .number {
+        font-size: var(--fs-lg);
+        font-weight: 650;
+        color: var(--gold-soft);
+      }
+
+      #s8 {
+        --demo-title: var(--fs-lg);
+        --demo-body: var(--fs-base);
+        --demo-gap: clamp(0.5rem, 1.2vw, 0.9rem);
+      }
+
+      #s8 .demo-flow {
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: var(--demo-gap);
+        margin-top: 0.5rem;
+      }
+
+      #s8 .demo-node {
+        position: relative;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 0.35rem;
+        min-height: 5.5rem;
+        padding: clamp(0.8rem, 1.8vh, 1.1rem) 0.7rem;
+        text-align: center;
+      }
+
+      #s8 .demo-node:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 50%;
+        right: calc(-1 * var(--demo-gap));
+        width: var(--demo-gap);
+        height: 1px;
+        background: var(--line);
+      }
+
+      #s8 .demo-node:not(:last-child)::before {
+        content: "";
+        position: absolute;
+        top: calc(50% - 3px);
+        right: calc(-1 * var(--demo-gap) + 1px);
+        width: 6px;
+        height: 6px;
+        border-top: 1px solid var(--gold);
+        border-right: 1px solid var(--gold);
+        transform: rotate(45deg);
+        z-index: 1;
+      }
+
+      #s8 .demo-node .icon {
+        color: var(--gold);
+        width: 1.5rem;
+        height: 1.5rem;
+      }
+      #s8 .demo-node .name {
+        font-size: var(--demo-title);
+        font-weight: 650;
+      }
+      #s8 .demo-node .detail {
+        font-size: var(--demo-body);
+        color: var(--muted);
+      }
+
+      #s8 .demo-info {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: clamp(0.7rem, 1.6vw, 1.1rem);
+      }
+
+      #s8 .demo-card {
+        display: flex;
+        flex-direction: column;
+        min-height: clamp(9rem, 22vh, 11rem);
+        padding: clamp(1rem, 2.4vh, 1.5rem);
+        border-top: 2px solid transparent;
+      }
+
+      #s8 .demo-card:hover,
+      #s8 .demo-card.panel-gold {
+        border-top-color: var(--gold);
+      }
+      #s8 .demo-card .icon {
+        color: var(--gold);
+        width: 1.7rem;
+        height: 1.7rem;
+        margin-bottom: 1rem;
+      }
+      #s8 .demo-card h3 {
+        font-size: var(--demo-title);
+        font-weight: 650;
+        margin-top: auto;
+      }
+      #s8 .demo-card p {
+        font-size: var(--demo-body);
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 0.4rem;
+      }
+
+      #s8 .demo-note {
+        align-self: center;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.6rem;
+        padding: 0.55rem 1rem;
+        border: 1px solid var(--line);
+        border-radius: 999px;
+        background: rgba(212, 175, 55, 0.06);
+        font-size: var(--demo-body);
+        color: rgba(255, 255, 255, 0.76);
+      }
+
+      #s8 .demo-note .icon {
+        width: 1rem;
+        height: 1rem;
+        color: var(--gold);
+      }
+
+      #s9 .slide-body {
+        align-items: center;
+        text-align: center;
+      }
+      #s9 .slide-label {
+        justify-content: center;
+      }
+      #s9 .gold-line {
+        margin: 0 auto;
+      }
+      #s9 .closing-content {
+        display: grid;
+        justify-items: center;
+        gap: clamp(1rem, 3vh, 2rem);
+      }
+      #s9 .closing-title {
+        font-size: var(--fs-display);
+        font-weight: 700;
+        line-height: 1;
+        letter-spacing: -0.05em;
+        color: var(--white);
+      }
+      #s9 .closing-sub {
+        font-size: var(--fs-lg);
+        font-weight: 600;
+        color: var(--gold);
+      }
+      #s9 .closing-meta {
+        min-width: 16rem;
+        padding-top: 0.8rem;
+        border-top: 1px solid var(--line);
+        font-size: var(--fs-xs);
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        color: var(--muted);
+      }
+
+      @media (max-width: 860px) {
+        .flow,
+        .stack-grid,
+        .sec-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #s7 .backup-grid {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .flow-step:not(:last-child)::after {
+          display: none;
+        }
+        #s2 .flow-step::before {
+          display: none;
+        }
+        #s2 .flow-note {
+          align-self: flex-start;
+        }
+        .intro .slide-body {
+          grid-template-columns: 1fr;
+          justify-items: start;
+        }
+        .intro-visual {
+          display: none;
+        }
+        #s4 .arch-map {
+          grid-template-columns: 1fr;
+        }
+        #s4 .arch-link {
+          justify-self: center;
+          width: 1px;
+          height: 1.6rem;
+          background: linear-gradient(to bottom, var(--line), var(--gold));
+        }
+        #s4 .arch-link::after {
+          top: auto;
+          bottom: -1px;
+          right: -3px;
+          border-top: 0;
+          border-left: 0;
+          border-bottom: 1px solid var(--gold);
+          border-right: 1px solid var(--gold);
+        }
+        #s5 .deploy-grid {
+          grid-template-columns: 1fr;
+        }
+        #s8 .demo-flow {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        #s8 .demo-node::before,
+        #s8 .demo-node::after {
+          display: none;
+        }
+        #s8 .demo-info {
+          grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
+        .nav-btn {
+          display: none;
+        }
+      }
+
+      @media (max-width: 560px) {
+        #s7 .backup-stats {
+          grid-template-columns: 1fr;
+        }
+        .slide-body {
+          justify-content: flex-start;
+          overflow-y: auto;
+        }
+        :root {
+          --fs-name: 3rem;
+        }
+        #s2 .flow {
+          grid-template-columns: 1fr;
+        }
+        #s8 .demo-info {
+          grid-template-columns: 1fr;
+        }
+        .key-hint {
+          display: none;
+        }
+      }
+
+      @media (max-height: 620px) {
+        .slide-header,
+        .slide-footer {
+          padding-top: 0.5rem;
+          padding-bottom: 0.5rem;
+        }
+        .slide-body {
+          gap: 0.6rem;
+        }
+        :root {
+          --fs-title: clamp(1.5rem, 3vw, 2rem);
+        }
+        .intro-visual {
+          width: min(24vw, 12rem);
+        }
+        #s2 .flow-icon {
+          width: 2.5rem;
+          height: 2.5rem;
+        }
+        #s3 .stack-card {
+          min-height: 9rem;
+        }
+        #s4 .arch-core {
+          min-height: 10rem;
+        }
+        #s5 .deploy-card {
+          min-height: 9rem;
+        }
+        #s6 .sec-card {
+          min-height: 8rem;
+        }
+        #s7 .backup-card {
+          min-height: 8.5rem;
+        }
+        #s8 .demo-node {
+          min-height: 4.5rem;
+        }
+        #s8 .demo-card {
+          min-height: 8rem;
+        }
+        .icon {
+          width: 1.25rem;
+          height: 1.25rem;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="i-monitor" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="13" rx="2" />
+        <path d="M8 21h8M12 17v4" />
+      </symbol>
+      <symbol id="i-settings" viewBox="0 0 24 24">
+        <path d="M4 7h8M18 7h2M4 17h2M10 17h10" />
+        <circle cx="15" cy="7" r="2" />
+        <circle cx="7" cy="17" r="2" />
+      </symbol>
+      <symbol id="i-printer" viewBox="0 0 24 24">
+        <path
+          d="M7 8V3h10v5M7 17H5a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"
+        />
+        <rect x="7" y="14" width="10" height="7" rx="1" />
+      </symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24">
+        <rect x="7" y="2" width="10" height="20" rx="2" />
+        <path d="M11 18h2" />
+      </symbol>
+      <symbol id="i-database" viewBox="0 0 24 24">
+        <ellipse cx="12" cy="5" rx="8" ry="3" />
+        <path d="M4 5v14c0 1.66 3.58 3 8 3s8-1.34 8-3V5" />
+        <path d="M4 12c0 1.66 3.58 3 8 3s8-1.34 8-3" />
+      </symbol>
+      <symbol id="i-box" viewBox="0 0 24 24">
+        <path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Z" />
+        <path d="m4 7.5 8 4.5 8-4.5M12 12v9" />
+      </symbol>
+      <symbol id="i-server" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="7" rx="2" />
+        <rect x="3" y="13" width="18" height="7" rx="2" />
+        <circle cx="7" cy="7.5" r="0.8" />
+        <circle cx="7" cy="16.5" r="0.8" />
+      </symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24">
+        <path d="M12 3 20 6v6c0 5-3.4 8.3-8 9-4.6-.7-8-4-8-9V6l8-3Z" />
+        <path d="m9 12 2 2 4-4" />
+      </symbol>
+      <symbol id="i-lock" viewBox="0 0 24 24">
+        <rect x="4" y="10" width="16" height="11" rx="2" />
+        <path d="M8 10V7a4 4 0 0 1 8 0v3M12 15v2" />
+      </symbol>
+      <symbol id="i-upload" viewBox="0 0 24 24">
+        <path d="M12 16V4m0 0L8 8m4-4 4 4" />
+        <path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />
+      </symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24">
+        <path d="M20 11a8 8 0 1 0-2.3 5.7" />
+        <path d="M20 4v7h-7" />
+      </symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 7v5l3 2" />
+      </symbol>
+      <symbol id="i-archive" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="5" rx="1" />
+        <path d="M5 9v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9M10 13h4" />
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path
+          d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9S14.5 18.4 12 21c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3Z"
+        />
+      </symbol>
+      <symbol id="i-check" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="m8 12 3 3 5-6" />
+      </symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24">
+        <path d="m12 3 9 5-9 5-9-5 9-5Z" />
+        <path d="m3 12 9 5 9-5M3 16l9 5 9-5" />
+      </symbol>
+      <symbol id="i-file" viewBox="0 0 24 24">
+        <path d="M6 3h8l4 4v14H6V3Z" />
+        <path d="M14 3v5h4" />
+      </symbol>
+      <symbol id="i-wifi" viewBox="0 0 24 24">
+        <path
+          d="M4 9a12 12 0 0 1 16 0M7 12.5a8 8 0 0 1 10 0M10 16a4 4 0 0 1 4 0"
+        />
+        <circle cx="12" cy="19" r="0.9" />
+      </symbol>
+      <symbol id="i-key" viewBox="0 0 24 24">
+        <circle cx="8" cy="8" r="4" />
+        <path d="m11 11 8 8m-3-3 2-2m-4 0 2-2" />
+      </symbol>
+      <symbol id="i-git" viewBox="0 0 24 24">
+        <circle cx="6" cy="6" r="2" />
+        <circle cx="6" cy="18" r="2" />
+        <circle cx="18" cy="12" r="2" />
+        <path d="M6 8v8M8 6h5a5 5 0 0 1 5 5v1" />
+      </symbol>
+      <symbol id="i-code" viewBox="0 0 24 24">
+        <path d="m8 8-4 4 4 4M16 8l4 4-4 4M14 4l-4 16" />
+      </symbol>
+      <symbol id="i-cloud" viewBox="0 0 24 24">
+        <path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11-1 4.5 4.5 0 0 0 1 9Z" />
+      </symbol>
+    </svg>
+
+    <div class="deck" id="deck">
+      <section class="slide intro active" id="s1">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">01 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="intro-copy">
+            <div class="slide-label">Self Introduction</div>
+            <p class="intro-greeting">Hello, I'm</p>
+            <h1 class="intro-name">Min Thant</h1>
+            <div class="gold-line"></div>
+            <p class="intro-sub">Final Year CS Student at UCS-PYAY</p>
+          </div>
+          <div class="intro-visual" aria-hidden="true">
+            <svg viewBox="0 0 96 96" fill="currentColor">
+              <rect
+                x="4"
+                y="4"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+              />
+              <rect x="13" y="13" width="6" height="6" />
+              <rect
+                x="68"
+                y="4"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+              />
+              <rect x="77" y="13" width="6" height="6" />
+              <rect
+                x="4"
+                y="68"
+                width="24"
+                height="24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="4"
+              />
+              <rect x="13" y="77" width="6" height="6" />
+              <g opacity="0.9">
+                <rect x="36" y="4" width="6" height="6" />
+                <rect x="52" y="4" width="6" height="6" />
+                <rect x="44" y="12" width="6" height="6" />
+                <rect x="60" y="20" width="6" height="6" />
+                <rect x="36" y="28" width="6" height="6" />
+                <rect x="52" y="28" width="6" height="6" />
+                <rect x="4" y="36" width="6" height="6" />
+                <rect x="20" y="36" width="6" height="6" />
+                <rect x="36" y="36" width="6" height="6" />
+                <rect x="60" y="36" width="6" height="6" />
+                <rect x="76" y="36" width="6" height="6" />
+                <rect x="12" y="44" width="6" height="6" />
+                <rect x="28" y="44" width="6" height="6" />
+                <rect x="44" y="44" width="6" height="6" />
+                <rect x="68" y="44" width="6" height="6" />
+                <rect x="84" y="44" width="6" height="6" />
+                <rect x="4" y="52" width="6" height="6" />
+                <rect x="36" y="52" width="6" height="6" />
+                <rect x="52" y="52" width="6" height="6" />
+                <rect x="76" y="52" width="6" height="6" />
+                <rect x="20" y="60" width="6" height="6" />
+                <rect x="44" y="60" width="6" height="6" />
+                <rect x="60" y="60" width="6" height="6" />
+                <rect x="36" y="68" width="6" height="6" />
+                <rect x="52" y="68" width="6" height="6" />
+                <rect x="76" y="68" width="6" height="6" />
+                <rect x="44" y="76" width="6" height="6" />
+                <rect x="68" y="76" width="6" height="6" />
+                <rect x="36" y="84" width="6" height="6" />
+                <rect x="84" y="84" width="6" height="6" />
+              </g>
+            </svg>
+            <span class="intro-monogram">CS · UCS-PYAY</span>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s2">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">02 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">How It Works</div>
+          <h2 class="slide-title">System Flow — <span>End to End</span></h2>
+          <div class="gold-line"></div>
+          <div class="flow">
+            <div class="flow-step panel">
+              <span class="num">01</span>
+              <span class="flow-icon"
+                ><svg class="icon"><use href="#i-monitor" /></svg
+              ></span>
+              <h3>Admin</h3>
+              <p>Add exhibit details and photos.</p>
+            </div>
+            <div class="flow-step panel panel-gold">
+              <span class="num">02</span>
+              <span class="flow-icon"
+                ><svg class="icon"><use href="#i-settings" /></svg
+              ></span>
+              <h3>System</h3>
+              <p>Save exhibit details.</p>
+            </div>
+            <div class="flow-step panel">
+              <span class="num">03</span>
+              <span class="flow-icon"
+                ><svg class="icon"><use href="#i-printer" /></svg
+              ></span>
+              <h3>QR Print</h3>
+              <p>Generate QR, print, and place it beside the exhibit.</p>
+            </div>
+            <div class="flow-step panel">
+              <span class="num">04</span>
+              <span class="flow-icon"
+                ><svg class="icon"><use href="#i-phone" /></svg
+              ></span>
+              <h3>Visitor</h3>
+              <p>Scan on museum Wi-Fi, read instantly.</p>
+            </div>
+          </div>
+          <div class="flow-note">
+            <svg class="icon"><use href="#i-check" /></svg>
+            <span>No app. No internet. Local museum Wi-Fi only.</span>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s3">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">03 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">Stack</div>
+          <h2 class="slide-title">Technologies <span>Used</span></h2>
+          <div class="gold-line"></div>
+          <div class="stack-grid">
+            <div class="stack-card panel">
+              <span class="num">01</span>
+              <svg class="icon"><use href="#i-server" /></svg>
+              <div class="tech-info">
+                <span class="tech-label">Backend</span>
+                <h3>PHP</h3>
+                <p>Server-side logic</p>
+              </div>
+            </div>
+            <div class="stack-card panel">
+              <span class="num">02</span>
+              <svg class="icon"><use href="#i-database" /></svg>
+              <div class="tech-info">
+                <span class="tech-label">Database</span>
+                <h3>MySQL</h3>
+                <p>Exhibits and users</p>
+              </div>
+            </div>
+            <div class="stack-card panel panel-gold">
+              <span class="num">03</span>
+              <svg class="icon"><use href="#i-box" /></svg>
+              <div class="tech-info">
+                <span class="tech-label">Deployment</span>
+                <h3>Docker</h3>
+                <p>One-command runtime</p>
+              </div>
+            </div>
+            <div class="stack-card panel">
+              <span class="num">04</span>
+              <svg class="icon"><use href="#i-layers" /></svg>
+              <div class="tech-info">
+                <span class="tech-label">UI</span>
+                <h3>Bootstrap</h3>
+                <p>Admin interface</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s4">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">04 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">Architecture</div>
+          <h2 class="slide-title">System <span>Architecture</span></h2>
+          <div class="gold-line"></div>
+          <div class="arch-map">
+            <div class="arch-column">
+              <span class="arch-col-label">Entry points</span>
+              <div class="arch-node panel">
+                <span class="arch-icon"
+                  ><svg class="icon"><use href="#i-phone" /></svg
+                ></span>
+                <div>
+                  <h3>Visitor phone</h3>
+                  <p>Scans QR on Wi-Fi</p>
+                </div>
+              </div>
+              <div class="arch-node panel">
+                <span class="arch-icon"
+                  ><svg class="icon"><use href="#i-monitor" /></svg
+                ></span>
+                <div>
+                  <h3>Admin PC</h3>
+                  <p>Logs in to /admin</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="arch-link"></div>
+
+            <div class="arch-core panel panel-gold">
+              <span class="arch-col-label">Application</span>
+              <svg class="icon"><use href="#i-box" /></svg>
+              <h3>Docker server</h3>
+              <p>Apache + PHP 8.3 on museum intranet</p>
+              <div class="arch-core-foot">
+                Handles requests · generates QR PNGs
+              </div>
+            </div>
+
+            <div class="arch-link"></div>
+
+            <div class="arch-column">
+              <span class="arch-col-label">Storage</span>
+              <div class="arch-node panel">
+                <span class="arch-icon"
+                  ><svg class="icon"><use href="#i-database" /></svg
+                ></span>
+                <div>
+                  <h3>MySQL database</h3>
+                  <p>Exhibits · users · logs</p>
+                </div>
+              </div>
+              <div class="arch-node panel">
+                <span class="arch-icon"
+                  ><svg class="icon"><use href="#i-file" /></svg
+                ></span>
+                <div>
+                  <h3>File storage</h3>
+                  <p>Photos · QR PNGs</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s5">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">05 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">Intranet Infrastructure</div>
+          <h2 class="slide-title">Production <span>Deployment</span></h2>
+          <div class="gold-line"></div>
+          <div class="deploy-grid">
+            <div class="deploy-card panel">
+              <span class="deploy-icon"
+                ><svg class="icon"><use href="#i-wifi" /></svg
+              ></span>
+              <span class="deploy-label">Network</span>
+              <h3>Router</h3>
+              <p>Wi-Fi should be connected in every exhibit area.</p>
+            </div>
+            <div class="deploy-card panel panel-gold">
+              <span class="deploy-icon"
+                ><svg class="icon"><use href="#i-server" /></svg
+              ></span>
+              <span class="deploy-label">Intranet server</span>
+              <h3>Server computer</h3>
+              <p>Always-on server; Docker Compose runs app and database.</p>
+            </div>
+            <div class="deploy-card panel">
+              <span class="deploy-icon"
+                ><svg class="icon"><use href="#i-phone" /></svg
+              ></span>
+              <span class="deploy-label">Users</span>
+              <h3>Admin + visitors</h3>
+              <p>Connected to the same museum network.</p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s6">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">06 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">Security</div>
+          <h2 class="slide-title">Security <span>Implementation</span></h2>
+          <div class="gold-line"></div>
+          <div class="sec-grid">
+            <div class="sec-card panel">
+              <span class="sec-icon"
+                ><svg class="icon"><use href="#i-lock" /></svg
+              ></span>
+              <h3>Authentication</h3>
+              <p>Sessions and bcrypt password hashes.</p>
+            </div>
+            <div class="sec-card panel">
+              <span class="sec-icon"
+                ><svg class="icon"><use href="#i-database" /></svg
+              ></span>
+              <h3>SQL injection</h3>
+              <p>Prepared PDO queries for user input.</p>
+            </div>
+            <div class="sec-card panel">
+              <span class="sec-icon"
+                ><svg class="icon"><use href="#i-upload" /></svg
+              ></span>
+              <h3>Safe uploads</h3>
+              <p>MIME checks; PHP blocked in uploads.</p>
+            </div>
+            <div class="sec-card panel">
+              <span class="sec-icon"
+                ><svg class="icon"><use href="#i-key" /></svg
+              ></span>
+              <h3>CSRF protection</h3>
+              <p>CSRF tokens on admin POST forms.</p>
+            </div>
+            <div class="sec-card panel">
+              <span class="sec-icon"
+                ><svg class="icon"><use href="#i-clock" /></svg
+              ></span>
+              <h3>Rate limiting</h3>
+              <p>5 failed tries = 15-minute lockout.</p>
+            </div>
+            <div class="sec-card panel panel-gold">
+              <span class="sec-icon"
+                ><svg class="icon"><use href="#i-shield" /></svg
+              ></span>
+              <h3>Security audit</h3>
+              <p>Security audit report completed.</p>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s7">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">07 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">Operations</div>
+          <h2 class="slide-title">Data <span>Backups</span></h2>
+          <div class="gold-line"></div>
+          <div class="backup-grid">
+            <div class="backup-card panel panel-gold">
+              <span class="backup-icon"
+                ><svg class="icon"><use href="#i-clock" /></svg
+              ></span>
+              <h3>Nightly backup</h3>
+              <p>Backup scripts ready for cron / Task Scheduler.</p>
+            </div>
+            <div class="backup-card panel">
+              <span class="backup-icon"
+                ><svg class="icon"><use href="#i-database" /></svg
+              ></span>
+              <h3>Full backup</h3>
+              <p>Database and uploaded images.</p>
+            </div>
+            <div class="backup-card panel">
+              <span class="backup-icon"
+                ><svg class="icon"><use href="#i-archive" /></svg
+              ></span>
+              <h3>Local storage</h3>
+              <p>Saved in the server backup folder.</p>
+            </div>
+            <div class="backup-card panel">
+              <span class="backup-icon"
+                ><svg class="icon"><use href="#i-refresh" /></svg
+              ></span>
+              <h3>Auto rotation</h3>
+              <p>Old backups removed automatically.</p>
+            </div>
+          </div>
+          <div class="backup-stats">
+            <div class="backup-stat">
+              <span class="label">Daily backups kept</span
+              ><span class="number">7 days</span>
+            </div>
+            <div class="backup-stat">
+              <span class="label">Weekly backups kept</span
+              ><span class="number">35 days</span>
+            </div>
+            <div class="backup-stat">
+              <span class="label">Supported OS</span
+              ><span class="number">Windows + Linux</span>
+            </div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s8">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">08 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="slide-label">Live Demo</div>
+          <h2 class="slide-title">VPS <span>Deployment</span></h2>
+          <div class="gold-line"></div>
+          <div class="demo-flow">
+            <div class="demo-node panel">
+              <svg class="icon"><use href="#i-git" /></svg>
+              <span class="name">GitHub</span>
+              <span class="detail">Source code</span>
+            </div>
+            <div class="demo-node panel">
+              <svg class="icon"><use href="#i-code" /></svg>
+              <span class="name">Actions</span>
+              <span class="detail">CI/CD pipeline</span>
+            </div>
+            <div class="demo-node panel panel-gold">
+              <svg class="icon"><use href="#i-server" /></svg>
+              <span class="name">VPS</span>
+              <span class="detail">Docker host</span>
+            </div>
+            <div class="demo-node panel">
+              <svg class="icon"><use href="#i-cloud" /></svg>
+              <span class="name">Caddy</span>
+              <span class="detail">HTTPS reverse proxy</span>
+            </div>
+            <div class="demo-node panel">
+              <svg class="icon"><use href="#i-globe" /></svg>
+              <span class="name">Domain</span>
+              <span class="detail mono">qr.minthant.info</span>
+            </div>
+          </div>
+          <div class="demo-info">
+            <div class="demo-card panel">
+              <svg class="icon"><use href="#i-code" /></svg>
+              <h3>CI/CD</h3>
+              <p>Push to main triggers build and SSH deploy.</p>
+            </div>
+            <div class="demo-card panel panel-gold">
+              <svg class="icon"><use href="#i-server" /></svg>
+              <h3>VPS Host</h3>
+              <p>VPS runs app and database with Docker.</p>
+            </div>
+            <div class="demo-card panel">
+              <svg class="icon"><use href="#i-cloud" /></svg>
+              <h3>Network</h3>
+              <p>Caddy handles HTTPS and reverse proxy for the domain.</p>
+            </div>
+          </div>
+          <div class="demo-note">
+            <svg class="icon"><use href="#i-check" /></svg>
+            <span>Public demo; museum deployment stays on the intranet.</span>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+
+      <section class="slide" id="s9">
+        <div class="slide-header">
+          <span class="brand">National Museum of Myanmar Yangon · QR System</span>
+          <span class="slide-num">09 / 09</span>
+        </div>
+        <div class="slide-body">
+          <div class="closing-content">
+            <div class="slide-label">Closing</div>
+            <h1 class="closing-title">Thank You</h1>
+            <div class="gold-line"></div>
+            <p class="closing-sub">Questions &amp; feedback welcome</p>
+            <div class="closing-meta">National Museum of Myanmar Yangon · UCS-PYAY</div>
+          </div>
+        </div>
+        <div class="slide-footer">
+          <div class="prog-dots"></div>
+          <span class="key-hint">← → or click arrows to navigate</span>
+        </div>
+      </section>
+    </div>
+
+    <button
+      class="nav-btn prev"
+      id="btnPrev"
+      onclick="prev()"
+      aria-label="Previous slide"
+      disabled
+    >
+      ‹
+    </button>
+    <button
+      class="nav-btn next"
+      id="btnNext"
+      onclick="next()"
+      aria-label="Next slide"
+    >
+      ›
+    </button>
+
+    <script>
+      const slides = [...document.querySelectorAll(".slide")];
+      const dotsHosts = [...document.querySelectorAll(".prog-dots")];
+      let cur = 0;
+
+      dotsHosts.forEach((host) => {
+        slides.forEach((slide, i) => {
+          const dot = document.createElement("button");
+          dot.className = "prog-dot";
+          dot.type = "button";
+          dot.setAttribute("aria-label", `Go to slide ${i + 1}`);
+          dot.addEventListener("click", () => goTo(i));
+          host.appendChild(dot);
+        });
+      });
+
+      function goTo(n) {
+        slides[cur].classList.remove("active");
+        cur = Math.max(0, Math.min(n, slides.length - 1));
+        slides[cur].classList.add("active");
+        document.getElementById("btnPrev").disabled = cur === 0;
+        document.getElementById("btnNext").disabled = cur === slides.length - 1;
+        dotsHosts.forEach((host) => {
+          [...host.children].forEach((dot, i) =>
+            dot.classList.toggle("active", i === cur),
+          );
+        });
+      }
+
+      function next() {
+        goTo(cur + 1);
+      }
+      function prev() {
+        goTo(cur - 1);
+      }
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "ArrowRight" || e.key === "ArrowDown" || e.key === " ") {
+          e.preventDefault();
+          next();
+        }
+        if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+          e.preventDefault();
+          prev();
+        }
+        if (e.key === "Home") goTo(0);
+        if (e.key === "End") goTo(slides.length - 1);
+      });
+    </script>
+  </body>
+</html>

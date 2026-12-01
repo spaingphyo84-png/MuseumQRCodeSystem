@@ -737,6 +737,14 @@
         line-height: 1.5;
       }
 
+      html[lang="mm"] .landing-page .landing-card h1,
+      html[lang="mm"] .landing-page .landing-lead {
+        font-family: "Noto Serif Myanmar", serif;
+      }
+      html[lang="mm"] .landing-page .landing-lead {
+        font-weight: 600;
+      }
+
       @media (prefers-reduced-motion: reduce) {
         .carousel-track {
           transition: none;

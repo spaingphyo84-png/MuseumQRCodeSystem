@@ -1,16 +1,21 @@
 <?php declare(strict_types=1);
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Expires: 0');
 require __DIR__ . '/../config/config.php';
 require_once __DIR__ . '/lib/tracking.php';
+require_once __DIR__ . '/lib/visitor_i18n.php';
 
 function render_visitor_landing(): void
 {
+    $strings = visitor_strings();
+    $landing = $strings['landing']['mm'];
     ?><!doctype html>
 <html lang="mm">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#f5f0e6" />
-    <title>ရန်ကုန်အမျိုးသားပြတိုက်</title>
+    <title><?= htmlspecialchars($landing['pageTitle']) ?></title>
     <link rel="preload" href="assets/fonts/noto-serif-myanmar-600-myanmar.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="assets/fonts/noto-sans-myanmar-myanmar.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="assets/css/visitor.css?v=<?= (int)(filemtime(__DIR__ . '/assets/css/visitor.css') ?: 1) ?>">
@@ -25,24 +30,19 @@ function render_visitor_landing(): void
       </div>
 
       <section class="landing-card">
-        <h1 data-landing-i18n="title">ရန်ကုန်အမျိုးသားပြတိုက်</h1>
-        <p class="landing-lead" data-landing-i18n="lead">ပြပွဲကို ကြည့်ရှုရန် QR ကုဒ်ကို စကင်ဖတ်ပါ</p>
+        <h1 data-landing-i18n="title"><?= htmlspecialchars($landing['title']) ?></h1>
+        <p class="landing-lead" data-landing-i18n="lead"><?= htmlspecialchars($landing['lead']) ?></p>
       </section>
+
+      <footer>
+        <span class="museum" data-landing-i18n="footer"><?= htmlspecialchars($landing['footer']) ?></span>
+        <span class="credit" data-landing-i18n="credit"><?= htmlspecialchars($landing['credit']) ?></span>
+      </footer>
     </main>
 
     <script>
-      const landingUi = {
-        mm: {
-          title: "ရန်ကုန်အမျိုးသားပြတိုက်",
-          lead: "ပြပွဲကို ကြည့်ရှုရန် QR ကုဒ်ကို စကင်ဖတ်ပါ",
-          pageTitle: "ရန်ကုန်အမျိုးသားပြတိုက်",
-        },
-        en: {
-          title: "Yangon National Museum",
-          lead: "Scan QR to see exhibit",
-          pageTitle: "Yangon National Museum",
-        },
-      };
+      window.VISITOR_I18N = <?= visitor_i18n_json($strings) ?>;
+      const landingUi = window.VISITOR_I18N.landing;
 
       function setLandingLang(next) {
         const lang = next === "en" ? "en" : "mm";
@@ -323,6 +323,8 @@ if ($firstId === 0 || !isset($exhibits[(string)$requestedId])) {
     exit;
 }
 $pageTitle = $exhibits[(string)$requestedId]['mm']['title'];
+$visitorI18n = visitor_strings();
+$uiStrings = $visitorI18n['ui']['mm'];
 $jsonFlags = JSON_UNESCAPED_UNICODE
     | JSON_HEX_TAG
     | JSON_HEX_AMP
@@ -345,7 +347,7 @@ try {
       name="description"
       content="Self-guided museum exhibit: images, description and related objects in English and Myanmar."
     />
-    <title><?= htmlspecialchars($pageTitle) ?> – ပြပွဲပစ္စည်း</title>
+    <title><?= htmlspecialchars($pageTitle . ' ' . $uiStrings['titleSuffix']) ?></title>
     <link
       rel="preload"
       href="assets/fonts/noto-serif-myanmar-600-myanmar.woff2"
@@ -364,7 +366,7 @@ try {
   </head>
   <body>
     <a class="skip-link" href="#exhibit-content" data-i18n="skip"
-      >မူလအကြောင်းအရာသို့</a
+      ><?= htmlspecialchars($uiStrings['skip']) ?></a
     >
 
     <main class="container">
@@ -433,19 +435,19 @@ try {
       <!-- Title + object details + description -->
       <section class="card" id="exhibit-content">
         <h1 id="exhibit-title"></h1>
-        <h2 class="details-heading" id="details-heading" data-i18n="details" hidden></h2>
+        <h2 class="details-heading" id="details-heading" data-i18n="details" hidden><?= htmlspecialchars($uiStrings['details']) ?></h2>
         <dl class="specs" id="specs" hidden></dl>
         <p class="description" id="exhibit-desc"></p>
       </section>
 
       <!-- Related exhibits -->
-      <h2 data-i18n="related">ဆက်စပ် ပြပွဲပစ္စည်းများ</h2>
+      <h2 data-i18n="related"><?= htmlspecialchars($uiStrings['related']) ?></h2>
       <div class="related" id="related"></div>
 
       <footer>
-        <span class="museum" data-i18n="footer">ရန်ကုန်အမျိုးသားပြတိုက်</span>
+        <span class="museum" data-i18n="footer"><?= htmlspecialchars($uiStrings['footer']) ?></span>
         <span class="credit" data-i18n="credit"
-          >ကွန်ပျူတာတက္ကသိုလ် (ပြည်)မှ ဖန်တီးထားသည်။</span
+          ><?= htmlspecialchars($uiStrings['credit']) ?></span
         >
       </footer>
     </main>
@@ -456,7 +458,7 @@ try {
       id="lightbox"
       role="dialog"
       aria-modal="true"
-      aria-label="Full image"
+      aria-label="<?= htmlspecialchars($uiStrings['lightbox']) ?>"
       hidden
     >
       <div class="lb-top">
@@ -498,10 +500,10 @@ try {
     </div>
 
     <script>
-      // Exhibit data (from database) - injected server-side
+      window.VISITOR_I18N = <?= visitor_i18n_json($visitorI18n) ?>;
       const exhibits = <?= $exhibitsJson ?>;
       const FIRST_ID = <?= $firstId ?>;
     </script>
-    <script src="assets/js/visitor.js"></script>
+    <script src="assets/js/visitor.js?v=<?= (int)(filemtime(__DIR__ . '/assets/js/visitor.js') ?: 1) ?>"></script>
   </body>
 </html>

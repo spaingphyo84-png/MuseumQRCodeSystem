@@ -1,4 +1,8 @@
 <?php declare(strict_types=1); if (count(get_included_files()) === 1) { http_response_code(403); exit; } ?>
+        <footer class="site-footer">
+            <span class="site-footer-museum"><?= htmlspecialchars(t('brand.alt')) ?></span>
+            <span class="site-footer-credit"><?= htmlspecialchars(t('app.footer')) ?></span>
+        </footer>
     </main>
 <?php if ($showNav): ?>
 </div>

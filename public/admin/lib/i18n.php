@@ -1,5 +1,8 @@
 <?php declare(strict_types=1);
-if (count(get_included_files()) === 1) { http_response_code(403); exit; }
+if (count(get_included_files()) === 1) {
+    http_response_code(403);
+    exit;
+}
 
 const ADMIN_LANGS = ['mm', 'en'];
 const ADMIN_DEFAULT_LANG = 'mm';
@@ -10,7 +13,7 @@ function admin_lang(): string
     static $lang = null;
     if ($lang === null) {
         $candidate = $_COOKIE[ADMIN_LANG_COOKIE] ?? '';
-        $lang = in_array($candidate, ADMIN_LANGS, true) ? (string)$candidate : ADMIN_DEFAULT_LANG;
+        $lang = in_array($candidate, ADMIN_LANGS, true) ? (string) $candidate : ADMIN_DEFAULT_LANG;
     }
     return $lang;
 }
@@ -28,7 +31,7 @@ function admin_strings(): array
     $strings = [
         'en' => [
             'app.title' => 'Museum Admin',
-            'brand.alt' => 'Yangon National Museum',
+            'brand.alt' => 'National Museum of Myanmar Yangon',
             'nav.dashboard' => 'Dashboard',
             'nav.exhibits' => 'Exhibits',
             'nav.rooms' => 'Rooms',
@@ -48,6 +51,7 @@ function admin_strings(): array
             'dash.recent' => 'Recent activity',
             'dash.no_activity' => 'No activity yet.',
             'dash.by' => 'by :name',
+            'app.footer' => 'In collaboration with University of Computer Studies (Pyay).',
 
             'an.title' => 'Visitor analytics',
             'an.subtitle' => 'QR scans and exhibit views',
@@ -265,9 +269,9 @@ function admin_strings(): array
         ],
         'mm' => [
             'app.title' => 'ပြတိုက် စီမံခန့်ခွဲမှု',
-            'brand.alt' => 'ရန်ကုန်အမျိုးသားပြတိုက်',
+            'brand.alt' => 'မြန်မာနိုင်ငံ အမျိုးသားပြတိုက် (ရန်ကုန်)',
             'nav.dashboard' => 'ပင်မစာမျက်နှာ',
-            'nav.exhibits' => 'ပြပွဲပစ္စည်းများ',
+            'nav.exhibits' => 'ပြတိုက်ပစ္စည်းများ',
             'nav.rooms' => 'အခန်းများ',
             'nav.add' => 'ထည့်ရန်',
             'nav.logout' => 'ထွက်ရန်',
@@ -276,18 +280,19 @@ function admin_strings(): array
             'nav.password' => 'စကားဝှက်',
 
             'dash.welcome' => 'ပြန်လည်ကြိုဆိုပါသည်၊ :name',
-            'dash.exhibits' => 'ပြပွဲပစ္စည်းများ',
+            'dash.exhibits' => 'ပြတိုက်ပစ္စည်းများ',
             'dash.exhibits_note' => 'စာရင်းတွင် ရှိသည်',
             'dash.images' => 'ဓာတ်ပုံများ',
-            'dash.images_note' => 'ပြပွဲပစ္စည်းအားလုံးအတွက်',
+            'dash.images_note' => 'ပြတိုက်ပစ္စည်းအားလုံးအတွက်',
             'dash.last_change' => 'နောက်ဆုံး ပြောင်းလဲမှု',
             'dash.last_change_note' => 'နောက်ဆုံး ပြင်ဆင်ချိန်',
             'dash.recent' => 'လတ်တလော လုပ်ဆောင်ချက်များ',
             'dash.no_activity' => 'လုပ်ဆောင်ချက် မရှိသေးပါ။',
             'dash.by' => ':name မှ',
+            'app.footer' => 'ကွန်ပျူတာ တက္ကသိုလ် (ပြည်)မှ ပူးပေါင်းဆောင်ရွက်ထားသည်။',
 
             'an.title' => 'လည်ပတ်သူ ခွဲခြမ်းစိတ်ဖြာမှု',
-            'an.subtitle' => 'QR စကင်ဖတ်မှုနှင့် ပြပွဲကြည့်ရှုမှုများ',
+            'an.subtitle' => 'QR စကင်ဖတ်မှုနှင့် ပစ္စည်းကြည့်ရှုမှုများ',
             'an.range' => 'ရက်စွဲအတိုင်းအတာ',
             'an.days_7' => '၇ ရက်',
             'an.days_30' => '၃၀ ရက်',
@@ -318,12 +323,12 @@ function admin_strings(): array
             'an.month_short_12' => 'ဒီ',
             'an.views' => 'ကြည့်ရှုမှု',
             'an.views_note' => 'ကာလအတွင်း မှတ်တမ်းတင်ထားသော စကင်ဖတ်မှု',
-            'an.exhibits' => 'ကြည့်ရှုထားသော ပြပွဲပစ္စည်း',
+            'an.exhibits' => 'ကြည့်ရှုထားသော ပြတိုက်ပစ္စည်း',
             'an.exhibits_note' => 'စကင်ဖတ်ထားသော ပစ္စည်းအရေအတွက်',
             'an.daily' => 'နေ့စဉ် ကြည့်ရှုမှု',
-            'an.top' => 'အများဆုံး ကြည့်ရှုခံရသော ပြပွဲပစ္စည်းများ',
+            'an.top' => 'အများဆုံး ကြည့်ရှုခံရသော ပြတိုက်ပစ္စည်းများ',
             'an.rooms' => 'အခန်းအလိုက် ကြည့်ရှုမှု',
-            'an.col_exhibit' => 'ပြပွဲပစ္စည်း',
+            'an.col_exhibit' => 'ပြတိုက်ပစ္စည်း',
             'an.col_room' => 'အခန်း',
             'an.col_views' => 'ကြည့်ရှုမှု',
             'an.unassigned' => 'အခန်းမသတ်မှတ်ထားသည်',
@@ -340,9 +345,9 @@ function admin_strings(): array
             'time.hours' => ':n နာရီက',
             'time.days' => ':n ရက်က',
 
-            'ex.title' => 'ပြပွဲပစ္စည်းများ',
+            'ex.title' => 'ပြတိုက်ပစ္စည်းများ',
             'ex.total' => 'စုစုပေါင်း :count',
-            'ex.add' => 'ပြပွဲပစ္စည်းအသစ် ထည့်ရန်',
+            'ex.add' => 'ပြတိုက်ပစ္စည်းအသစ် ထည့်ရန်',
             'ex.search' => 'အမည်၊ ခေတ်ကာလဖြင့် ရှာဖွေပါ…',
             'ex.col_name' => 'အမည်',
             'ex.col_mm' => 'မြန်မာ',
@@ -352,39 +357,39 @@ function admin_strings(): array
             'ex.room_search' => 'အခန်းများ ရှာဖွေပါ…',
             'ex.show_more_rooms' => 'အခန်းများ ထပ်ပြရန်',
             'ex.show_fewer_rooms' => 'အခန်းများ လျှော့ပြရန်',
-            'ex.filter_all' => 'ပြပွဲပစ္စည်းအားလုံး',
+            'ex.filter_all' => 'ပြတိုက်ပစ္စည်းအားလုံး',
             'ex.filter_unassigned' => 'အခန်းမသတ်မှတ်ထားသည်',
             'ex.col_actions' => 'လုပ်ဆောင်ချက်များ',
-            'ex.empty' => 'ပြပွဲပစ္စည်း မရှိသေးပါ။ ပထမဆုံးတစ်ခု ထည့်ပါ။',
-            'ex.empty_filtered' => 'ဤစစ်ထုတ်မှုတွင် ပြပွဲပစ္စည်း မရှိပါ။',
+            'ex.empty' => 'ပြတိုက်ပစ္စည်း မရှိသေးပါ။ ပထမဆုံးတစ်ခု ထည့်ပါ။',
+            'ex.empty_filtered' => 'ဤစစ်ထုတ်မှုတွင် ပြတိုက်ပစ္စည်း မရှိပါ။',
             'ex.edit' => 'ပြင်ဆင်',
             'ex.qr' => 'QR',
             'ex.delete' => 'ဖျက်',
-            'ex.delete_title' => 'ပြပွဲပစ္စည်း ဖျက်ရန်',
+            'ex.delete_title' => 'ပြတိုက်ပစ္စည်း ဖျက်ရန်',
             'ex.delete_message' => '":name" ကို ဖျက်မှာလား။ ပြန်လည် ရယူ၍ မရနိုင်ပါ။',
 
-            'msg.created' => 'ပြပွဲပစ္စည်းကို ဖန်တီးပြီးပါပြီ။',
-            'msg.updated' => 'ပြပွဲပစ္စည်းကို ပြင်ဆင်ပြီးပါပြီ။',
-            'msg.deleted' => 'ပြပွဲပစ္စည်းကို ဖျက်ပြီးပါပြီ။',
+            'msg.created' => 'ပြတိုက်ပစ္စည်းကို ဖန်တီးပြီးပါပြီ။',
+            'msg.updated' => 'ပြတိုက်ပစ္စည်းကို ပြင်ဆင်ပြီးပါပြီ။',
+            'msg.deleted' => 'ပြတိုက်ပစ္စည်းကို ဖျက်ပြီးပါပြီ။',
             'msg.invalid' => 'အမည် ထည့်ရန် လိုအပ်ပါသည်။',
             'msg.upload' => 'သိမ်းဆည်းမှု မအောင်မြင်ပါ။ JPEG၊ PNG၊ WebP သို့မဟုတ် GIF (2 MB အောက်) ကို အသုံးပြုပါ။',
             'msg.required' => 'လိုအပ်သော အချက်အလက် ပျောက်နေပါသည်။ ဘာသာတစ်ခုခု ဖြည့်ပါ။',
             'msg.image_required' => 'ဓာတ်ပုံ အနည်းဆုံး ၁ ပုံ ထည့်ရန် လိုအပ်သည်။',
-            'msg.missing' => 'ထိုပြပွဲပစ္စည်း မရှိတော့ပါ။',
+            'msg.missing' => 'ထိုပြတိုက်ပစ္စည်း မရှိတော့ပါ။',
 
             'room.title' => 'အခန်းများ',
             'room.total' => 'စုစုပေါင်း :count',
             'room.add' => 'အခန်းအသစ် ထည့်ရန်',
             'room.search' => 'အခန်းအမည်ဖြင့် ရှာဖွေပါ…',
-            'room.exhibit_count' => 'ပြပွဲပစ္စည်း :count ခု',
-            'room.view_exhibits' => 'ပြပွဲပစ္စည်းများ ကြည့်ရန်',
+            'room.exhibit_count' => 'ပြတိုက်ပစ္စည်း :count ခု',
+            'room.view_exhibits' => 'ပြတိုက်ပစ္စည်းများ ကြည့်ရန်',
             'room.col_name' => 'အမည်',
             'room.col_mm' => 'မြန်မာ',
             'room.col_actions' => 'လုပ်ဆောင်ချက်များ',
             'room.empty' => 'အခန်း မရှိသေးပါ။ ပထမဆုံးတစ်ခု ထည့်ပါ။',
             'room.edit' => 'ပြင်ဆင်',
             'room.delete' => 'ဖျက်',
-            'room.delete_message' => '":name" ကို ဖျက်မှာလား။ ဤအခန်းရှိ ပြပွဲပစ္စည်းများကို ချိတ်ဆက်မှု ဖယ်ရှားမည်။',
+            'room.delete_message' => '":name" ကို ဖျက်မှာလား။ ဤအခန်းရှိ ပြတိုက်ပစ္စည်းများကို ချိတ်ဆက်မှု ဖယ်ရှားမည်။',
             'room.msg.created' => 'အခန်းကို ဖန်တီးပြီးပါပြီ။',
             'room.msg.updated' => 'အခန်းကို ပြင်ဆင်ပြီးပါပြီ။',
             'room.msg.deleted' => 'အခန်းကို ဖျက်ပြီးပါပြီ။',
@@ -428,7 +433,7 @@ function admin_strings(): array
             'form.free_text_hint_mm' => 'တန်ဖိုး ထည့်ပြီး ယူနစ် ရွေးပါ။',
             'form.required_data' => 'လိုအပ်သော အချက်အလက် ပျောက်နေပါသည်။ ဘာသာတစ်ခုခု ဖြည့်ပါ။',
             'form.lang_hint' => 'နှစ်ဘာသာစလုံး ထည့်ရန် အားပေးပါ။ တစ်ဘာသာ ဗလာဖြစ်ပါက အခြားဘာသာကို အသုံးပြုမည်။',
-            'form.custom_hint' => 'ဝင်ရောက်ကြည့်ရှုသူ စာမျက်နှာရှိ ပြပွဲပစ္စည်း အချက်အလက်အောက်တွင် ပြသမည်။ ကျော်လွှားရန် ကီးကို ဗလာထားပါ။',
+            'form.custom_hint' => 'ဝင်ရောက်ကြည့်ရှုသူ စာမျက်နှာရှိ ပြတိုက်ပစ္စည်း အချက်အလက်အောက်တွင် ပြသမည်။ ကျော်လွှားရန် ကီးကို ဗလာထားပါ။',
             'form.section_desc' => 'ဖော်ပြချက်',
             'form.description_en' => 'Description',
             'form.description_mm' => 'ဖော်ပြချက်',
@@ -451,10 +456,10 @@ function admin_strings(): array
             'form.id' => 'ID',
             'form.created' => 'ဖန်တီးချိန်',
             'form.updated' => 'ပြင်ဆင်ချိန်',
-            'form.create' => 'ပြပွဲပစ္စည်း ဖန်တီးရန်',
+            'form.create' => 'ပြတိုက်ပစ္စည်း ဖန်တီးရန်',
             'form.save' => 'ပြောင်းလဲမှုများ သိမ်းရန်',
             'form.cancel' => 'ပယ်ဖျက်',
-            'form.not_found' => 'ထိုပြပွဲပစ္စည်း မရှိတော့ပါ။',
+            'form.not_found' => 'ထိုပြတိုက်ပစ္စည်း မရှိတော့ပါ။',
             'form.load_error' => 'ဖောင်ကို မရယူနိုင်ပါ။ ထပ်မံ ကြိုးစားပါ။',
 
             'confirm.title' => 'အတည်ပြုပါ',
@@ -463,7 +468,7 @@ function admin_strings(): array
             'confirm.logout_message' => 'စီမံခန့်ခွဲမှု စနစ်မှ ထွက်မှာလား။',
 
             'login.title' => 'ပြတိုက် စီမံခန့်ခွဲမှု',
-            'login.subtitle' => 'ပြပွဲပစ္စည်းများ စီမံရန် ဝင်ရောက်ပါ။',
+            'login.subtitle' => 'ပြတိုက်ပစ္စည်းများ စီမံရန် ဝင်ရောက်ပါ။',
             'login.username' => 'အသုံးပြုသူအမည်',
             'login.password' => 'စကားဝှက်',
             'login.submit' => 'ဝင်ရောက်ရန်',
@@ -487,7 +492,7 @@ function admin_strings(): array
             'pwd.error_current' => 'လက်ရှိ စကားဝှက် မမှန်ပါ။',
             'pwd.error_generic' => 'စကားဝှက် မပြောင်းလဲနိုင်ပါ။ ထပ်မံကြိုးစားပါ။',
 
-            'qr.title' => 'ပြပွဲပစ္စည်း #:id အတွက် QR ကုဒ်',
+            'qr.title' => 'ပြတိုက်ပစ္စည်း #:id အတွက် QR ကုဒ်',
             'qr.url' => 'ကုဒ်ဖြစ်သော URL:',
             'qr.copy' => 'URL ကူးယူရန်',
             'qr.copied' => 'ကူးယူပြီး',
@@ -498,7 +503,7 @@ function admin_strings(): array
             'qr.print' => 'QR ပုံနှိပ်ရန်',
             'qr.print_disabled' => 'ပုံနှိပ်ခြင်း ပိတ်ထားသည်။ ပုံနှိပ်စက်ရရှိပါက config/config.php တွင် $enablePrinting ကို ဖွင့်ပါ။',
             'qr.print_blocked' => 'QR ကုဒ်ပုံနှိပ်ရန် pop-up များကို ခွင့်ပြုပါ။',
-            'qr.invalid' => 'ပြပွဲပစ္စည်း ID မမှန်ပါ။',
+            'qr.invalid' => 'ပြတိုက်ပစ္စည်း ID မမှန်ပါ။',
         ],
     ];
 
@@ -514,7 +519,7 @@ function t_for(string $lang, string $key, array $replace = []): string
     $text = $strings[$lang][$key] ?? $strings['en'][$key] ?? $key;
 
     foreach ($replace as $name => $value) {
-        $text = str_replace(':' . $name, (string)$value, $text);
+        $text = str_replace(':' . $name, (string) $value, $text);
     }
 
     return $text;
@@ -556,15 +561,15 @@ function localized_date(string $date, bool $withYear = false, bool $shortMonth =
     }
 
     $monthKey = $shortMonth ? 'an.month_short_' : 'an.month_';
-    $text = localized_digits((string)(int)date('j', $timestamp)) . ' ' . t($monthKey . (int)date('n', $timestamp));
+    $text = localized_digits((string) (int) date('j', $timestamp)) . ' ' . t($monthKey . (int) date('n', $timestamp));
 
-    return $withYear ? $text . ' ' . localized_digits((string)(int)date('Y', $timestamp)) : $text;
+    return $withYear ? $text . ' ' . localized_digits((string) (int) date('Y', $timestamp)) : $text;
 }
 
 function localized_name(string $name, ?string $nameMm): string
 {
     $en = trim($name);
-    $mm = trim((string)$nameMm);
+    $mm = trim((string) $nameMm);
 
     if (admin_lang() === 'mm' && $mm !== '') {
         return $mm;

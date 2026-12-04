@@ -18,6 +18,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 
+# --- PHP upload limits (multiple images, up to 10 MB each) ------------------
+COPY php.ini /usr/local/etc/php/conf.d/zz-museum-uploads.ini
+
 # --- Apache: serve public/ and allow the app's .htaccess rules --------------
 ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
 ENV LANG=C.utf8

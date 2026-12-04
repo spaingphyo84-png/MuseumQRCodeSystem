@@ -45,8 +45,7 @@ function visitor_strings(): array
                 'pause' => 'ဆလိုက်ရှိုး ခေတ္တရပ်ရန်',
                 'play' => 'ဆလိုက်ရှိုး ပြန်ဖွင့်ရန်',
                 'spec' => [
-                    'category' => 'အမျိုးအစား',
-                    'material' => 'ပြုလုပ်ထားသည့် ပစ္စည်း',
+                    'category' => 'ပြုလုပ်ထားသည့် ပစ္စည်းအမျိုးအစား',
                     'period' => 'ခေတ်ကာလ',
                     'discovery' => 'တွေ့ရှိကာလ',
                     'note' => 'မှတ်ချက်',
@@ -56,7 +55,7 @@ function visitor_strings(): array
                     'height' => 'အမြင့်',
                     'diameter' => 'အချင်း',
                     'weight' => 'အလေးချိန်',
-                    'origin' => 'မူလဇာတိ',
+                    'origin' => 'တွေ့ရှိဒေသ',
                 ],
             ],
             'en' => [
@@ -71,8 +70,7 @@ function visitor_strings(): array
                 'pause' => 'Pause slideshow',
                 'play' => 'Play slideshow',
                 'spec' => [
-                    'category' => 'Type',
-                    'material' => 'Material',
+                    'category' => 'Material type',
                     'period' => 'Period',
                     'discovery' => 'Discovery period',
                     'note' => 'Note',

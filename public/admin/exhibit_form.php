@@ -15,7 +15,6 @@ $isEdit = $id > 0;
 $detailColumns = [
     'name', 'name_mm', 'description', 'description_mm',
     'historical_period', 'historical_period_mm',
-    'material', 'material_mm',
     'category', 'category_mm',
     'discovery_period', 'discovery_period_mm', 'note', 'note_mm',
     'length', 'length_mm', 'width', 'width_mm', 'height', 'height_mm',
@@ -156,8 +155,6 @@ if ($attrRows === []) {
                 <input class="form-control mb-3" id="ex-category" name="category" value="<?= htmlspecialchars($form['category']) ?>">
                 <label class="form-label" for="ex-period"><?= htmlspecialchars(t('form.period_en')) ?></label>
                 <input class="form-control mb-3" id="ex-period" name="historical_period" value="<?= htmlspecialchars($form['historical_period']) ?>">
-                <label class="form-label" for="ex-material"><?= htmlspecialchars(t('form.material_en')) ?></label>
-                <input class="form-control mb-3" id="ex-material" name="material" value="<?= htmlspecialchars($form['material']) ?>">
                 <label class="form-label" for="ex-discovery"><?= htmlspecialchars(t('form.discovery_en')) ?></label>
                 <input class="form-control mb-3" id="ex-discovery" name="discovery_period" value="<?= htmlspecialchars($form['discovery_period']) ?>">
                 <label class="form-label" for="ex-note"><?= htmlspecialchars(t('form.note')) ?></label>
@@ -168,8 +165,6 @@ if ($attrRows === []) {
                 <input class="form-control mb-3" id="ex-category-mm" name="category_mm" value="<?= htmlspecialchars($form['category_mm']) ?>">
                 <label class="form-label" for="ex-period-mm"><?= htmlspecialchars(t('form.period_mm')) ?></label>
                 <input class="form-control mb-3" id="ex-period-mm" name="historical_period_mm" value="<?= htmlspecialchars($form['historical_period_mm']) ?>">
-                <label class="form-label" for="ex-material-mm"><?= htmlspecialchars(t('form.material_mm')) ?></label>
-                <input class="form-control mb-3" id="ex-material-mm" name="material_mm" value="<?= htmlspecialchars($form['material_mm']) ?>">
                 <label class="form-label" for="ex-discovery-mm"><?= htmlspecialchars(t('form.discovery_mm')) ?></label>
                 <input class="form-control mb-3" id="ex-discovery-mm" name="discovery_period_mm" value="<?= htmlspecialchars($form['discovery_period_mm']) ?>">
                 <label class="form-label" for="ex-note-mm"><?= htmlspecialchars(t('form.note_mm')) ?></label>

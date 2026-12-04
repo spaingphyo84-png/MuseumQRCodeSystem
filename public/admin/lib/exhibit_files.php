@@ -1,7 +1,7 @@
 <?php declare(strict_types=1);
 if (count(get_included_files()) === 1) { http_response_code(403); exit; }
 
-const MAX_IMAGE_BYTES = 2 * 1024 * 1024;
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024;
 
 const ALLOWED_IMAGE_TYPES = [
     'image/jpeg' => 'jpg',
@@ -14,7 +14,7 @@ function image_upload_error_message(int $error): ?string
 {
     return match ($error) {
         UPLOAD_ERR_OK, UPLOAD_ERR_NO_FILE => null,
-        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Image must be 2 MB or smaller.',
+        UPLOAD_ERR_INI_SIZE, UPLOAD_ERR_FORM_SIZE => 'Image must be 10 MB or smaller.',
         UPLOAD_ERR_PARTIAL => 'The image upload did not finish. Please try again.',
         UPLOAD_ERR_NO_TMP_DIR => 'Server upload temp directory is missing.',
         UPLOAD_ERR_CANT_WRITE => 'Server could not write the uploaded image.',
@@ -47,7 +47,7 @@ function save_uploaded_image(array $file, string $uploadDir): array
         return [null, 'The uploaded image is empty.'];
     }
     if ($size > MAX_IMAGE_BYTES) {
-        return [null, 'Image must be 2 MB or smaller.'];
+        return [null, 'Image must be 10 MB or smaller.'];
     }
 
     $mime = null;

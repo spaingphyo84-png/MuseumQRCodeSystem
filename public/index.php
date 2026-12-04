@@ -90,7 +90,6 @@ $rows = $pdo->query(
     'SELECT id, name, name_mm, description, description_mm,
             room_id,
             historical_period, historical_period_mm,
-            material, material_mm,
             category, category_mm,
             discovery_period, discovery_period_mm, note, note_mm,
             length, length_mm, width, width_mm, height, height_mm,
@@ -140,7 +139,6 @@ foreach ($rows as $row) {
         'room' => (int)($row['room_id'] ?? 0),
         'period' => $matchKeysFor($row['historical_period'] ?? null, $row['historical_period_mm'] ?? null),
         'category' => $matchKeysFor($row['category'] ?? null, $row['category_mm'] ?? null),
-        'material' => $matchKeysFor($row['material'] ?? null, $row['material_mm'] ?? null),
         'discovery' => $matchKeysFor($row['discovery_period'] ?? null, $row['discovery_period_mm'] ?? null),
         'origin' => $matchKeysFor($row['origin'] ?? null, null),
     ];
@@ -159,9 +157,6 @@ $relatedScore = static function (int $sourceId, int $targetId) use ($matchKeys, 
         $score += 3;
     }
     if ($sharesKey($left['category'], $right['category'])) {
-        $score += 2;
-    }
-    if ($sharesKey($left['material'], $right['material'])) {
         $score += 2;
     }
     if ($sharesKey($left['discovery'], $right['discovery'])) {
@@ -223,7 +218,6 @@ foreach ($rows as $row) {
     $specs = [];
     $bilingual = [
         'category' => ['category', 'category_mm'],
-        'material' => ['material', 'material_mm'],
         'period' => ['historical_period', 'historical_period_mm'],
         'discovery' => ['discovery_period', 'discovery_period_mm'],
         'note' => ['note', 'note_mm'],

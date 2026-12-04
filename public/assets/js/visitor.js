@@ -289,7 +289,6 @@
       // ---------- Object details (spec list) ----------
       const SPEC_ORDER = [
         "category",
-        "material",
         "period",
         "discovery",
         "note",

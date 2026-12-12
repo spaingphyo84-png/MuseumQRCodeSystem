@@ -72,7 +72,7 @@ if ($roomId <= 0) {
     $roomId = null;
 }
 
-if (($name === '' && $nameMm === '') || (trim($description) === '' && trim($descriptionMm) === '')) {
+if ($name === '' && $nameMm === '') {
     header('Location: exhibits.php?msg=required');
     exit;
 }
@@ -234,11 +234,6 @@ if ($keptOrdered !== []) {
     $cover = $uploadDir . DIRECTORY_SEPARATOR . $owned[$keptOrdered[0]];
 } elseif ($newPaths !== []) {
     $cover = $newPaths[0];
-}
-
-if ($cover === null) {
-    header('Location: exhibits.php?msg=image_required');
-    exit;
 }
 
 try {

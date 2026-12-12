@@ -574,9 +574,35 @@ html[lang="mm"] #customAttrs input::placeholder {
 .image-row {
   display: flex;
   align-items: center;
-  gap: 0.6rem;
+  flex-wrap: wrap;
+  gap: 0.5rem 0.65rem;
   padding: 0.5rem 0;
   border-bottom: 1px solid var(--museum-border);
+}
+
+.image-row .drag-handle,
+.image-row img,
+.image-row .btn,
+.image-row .remove-toggle {
+  flex: 0 0 auto;
+}
+
+.image-row .image-row-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.image-row .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 34px;
+  padding: 0.3rem 0.65rem;
+  line-height: 1;
 }
 
 .image-row.dragging {
@@ -605,11 +631,13 @@ html[lang="mm"] #customAttrs input::placeholder {
 }
 
 .image-row .file-name {
-  flex: 1;
+  flex: 1 1 120px;
   min-width: 0;
   font-size: 0.85rem;
   color: var(--museum-muted);
-  word-break: break-all;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .new-image-previews {
@@ -990,6 +1018,57 @@ html[lang="mm"] .side-nav button {
 .room-card .btn {
   white-space: nowrap;
 }
+
+/* Consistent admin action/button alignment */
+.admin-page-actions {
+  align-items: center;
+  flex-wrap: nowrap !important;
+}
+.admin-page-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0.5rem 1rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.table td .btn,
+.table th .btn,
+.room-card-actions .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0.35rem 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.table .d-inline-flex.gap-1 {
+  gap: 0.5rem !important;
+  align-items: center;
+  flex-wrap: nowrap !important;
+}
+.table .d-inline-flex form,
+.table td form.inline {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+.room-card-actions .btn,
+.admin-page-actions .btn {
+  flex: 0 0 auto;
+}
+#exhibitTable td:last-child,
+#exhibitTable th:last-child {
+  white-space: nowrap;
+}
+.admin-page-actions form.d-inline {
+  display: inline-flex !important;
+  align-items: center;
+  margin: 0;
+}
+
 
 .measure-input {
   display: grid;

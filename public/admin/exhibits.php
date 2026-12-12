@@ -9,6 +9,125 @@ $pdo = new PDO(
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+06:30'"]
 );
 
+if (($_GET['action'] ?? '') === 'export_csv') {
+    $exportStmt = $pdo->query(
+        'SELECT e.id, r.name AS room_name, r.name_mm AS room_name_mm,
+                e.name, e.name_mm,
+                e.category, e.category_mm,
+                e.historical_period, e.historical_period_mm,
+                e.discovery_period, e.discovery_period_mm,
+                e.origin,
+                e.length, e.length_mm, e.width, e.width_mm, e.height, e.height_mm,
+                e.diameter, e.diameter_mm, e.weight, e.weight_mm,
+                e.note, e.note_mm,
+                (SELECT COUNT(*) FROM exhibit_images i WHERE i.exhibit_id = e.id) AS photo_count
+         FROM exhibits e
+         LEFT JOIN rooms r ON r.id = e.room_id
+         ORDER BY r.name, e.id'
+    );
+    $rows = $exportStmt->fetchAll(PDO::FETCH_ASSOC);
+
+    $filename = 'exhibits_export_' . date('Ymd_His') . '.csv';
+    header('Content-Type: text/csv; charset=UTF-8');
+    header('Content-Disposition: attachment; filename="' . $filename . '"');
+    header('Pragma: no-cache');
+    header('Expires: 0');
+
+    $out = fopen('php://output', 'w');
+    // UTF-8 BOM for Excel compatibility
+    fwrite($out, "\xEF\xBB\xBF");
+    fputcsv($out, [
+        'ID',
+        'အခန်းအမည် (Room)',
+        'Room (English)',
+        'ပစ္စည်းအမည် (Name MM)',
+        'Name (English)',
+        'အမျိုးအစား (Category MM)',
+        'Category (English)',
+        'ခေတ်ကာလ (Period MM)',
+        'Period (English)',
+        'တွေ့ရှိကာလ (Discovery Period MM)',
+        'Discovery Period (English)',
+        'တွေ့ရှိဒေသ (Origin)',
+        'အလျား (Length MM)',
+        'Length',
+        'အနံ (Width MM)',
+        'Width',
+        'အမြင့် (Height MM)',
+        'Height',
+        'အချင်း (Diameter MM)',
+        'Diameter',
+        'အလေးချိန် (Weight MM)',
+        'Weight',
+        'မှတ်ချက် (Note MM)',
+        'Note',
+        'ဓာတ်ပုံအရေအတွက် (Photo Count)',
+    ]);
+    foreach ($rows as $r) {
+        fputcsv($out, [
+            (int)$r['id'],
+            (string)($r['room_name_mm'] ?? ''),
+            (string)($r['room_name'] ?? ''),
+            (string)($r['name_mm'] ?? ''),
+            (string)($r['name'] ?? ''),
+            (string)($r['category_mm'] ?? ''),
+            (string)($r['category'] ?? ''),
+            (string)($r['historical_period_mm'] ?? ''),
+            (string)($r['historical_period'] ?? ''),
+            (string)($r['discovery_period_mm'] ?? ''),
+            (string)($r['discovery_period'] ?? ''),
+            (string)($r['origin'] ?? ''),
+            (string)($r['length_mm'] ?? ''),
+            (string)($r['length'] ?? ''),
+            (string)($r['width_mm'] ?? ''),
+            (string)($r['width'] ?? ''),
+            (string)($r['height_mm'] ?? ''),
+            (string)($r['height'] ?? ''),
+            (string)($r['diameter_mm'] ?? ''),
+            (string)($r['diameter'] ?? ''),
+            (string)($r['weight_mm'] ?? ''),
+            (string)($r['weight'] ?? ''),
+            (string)($r['note_mm'] ?? ''),
+            (string)($r['note'] ?? ''),
+            (int)($r['photo_count'] ?? 0),
+        ]);
+    }
+    fclose($out);
+    exit;
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_unassigned') {
+    csrf_check();
+    $unassignedRows = $pdo->query('SELECT id, image_path FROM exhibits WHERE room_id IS NULL')->fetchAll(PDO::FETCH_ASSOC);
+    $filesToRemove = [];
+    if ($unassignedRows !== []) {
+        $ids = array_map(static fn (array $r): int => (int)$r['id'], $unassignedRows);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $imgStmt = $pdo->prepare("SELECT path FROM exhibit_images WHERE exhibit_id IN ($placeholders)");
+        $imgStmt->execute($ids);
+        foreach ($imgStmt->fetchAll(PDO::FETCH_COLUMN) as $p) {
+            if (is_string($p) && $p !== '') {
+                $filesToRemove[] = $UPLOAD_DIR . '/' . basename($p);
+            }
+        }
+        foreach ($unassignedRows as $r) {
+            if (!empty($r['image_path'])) {
+                $filesToRemove[] = $UPLOAD_DIR . '/' . basename((string)$r['image_path']);
+            }
+            $filesToRemove[] = $UPLOAD_DIR . '/qr/' . (int)$r['id'] . '.png';
+        }
+        $pdo->prepare("DELETE FROM exhibit_images WHERE exhibit_id IN ($placeholders)")->execute($ids);
+        $pdo->exec('DELETE FROM exhibits WHERE room_id IS NULL');
+    }
+    foreach (array_unique($filesToRemove) as $filePath) {
+        if (is_file($filePath)) {
+            @unlink($filePath);
+        }
+    }
+    header('Location: exhibits.php?msg=deleted');
+    exit;
+}
+
 $rooms = $pdo->query(
     'SELECT r.id, r.name, r.name_mm, COUNT(e.id) AS exhibit_count,
             (SELECT i.path FROM exhibit_images i
@@ -101,12 +220,23 @@ $pageTitle = t('ex.title');
 $active = 'exhibits';
 require __DIR__ . '/lib/_header.php';
 ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <div>
         <h1 class="mb-0"><?= htmlspecialchars(t('ex.title')) ?></h1>
         <span class="muted"><?= htmlspecialchars(t('ex.total', ['count' => count($exhibits)])) ?></span>
     </div>
-    <button type="button" class="btn btn-primary" onclick="openExhibitModal('<?= htmlspecialchars($addFormUrl, ENT_QUOTES) ?>', <?= htmlspecialchars(json_encode(t('form.create')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('ex.add')) ?></button>
+    <div class="d-flex flex-wrap gap-2 admin-page-actions">
+        <?php if ($unassignedCount > 0): ?>
+            <form method="post" action="exhibits.php" class="d-inline" onsubmit="return confirm('အခန်းမသတ်မှတ်ရသေးသော ပြပွဲပစ္စည်း (<?= $unassignedCount ?>) ခုလုံးကို အပြီးအပိုင် ဖျက်ပစ်ပါမည်။ သေချာပါသလား?');">
+                <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
+                <input type="hidden" name="action" value="delete_unassigned">
+                <button type="submit" class="btn btn-outline-danger">မသတ်မှတ်ရသေးသည်များ အားလုံးဖျက်ရန် (<?= $unassignedCount ?>)</button>
+            </form>
+        <?php endif; ?>
+        <a class="btn btn-outline-secondary" href="import_exhibits.php"><?= htmlspecialchars(t('ex.import')) ?></a>
+        <a class="btn btn-outline-success" href="exhibits.php?action=export_csv">Export CSV (စစ်ဆေးရန်)</a>
+        <button type="button" class="btn btn-primary" onclick="openExhibitModal('<?= htmlspecialchars($addFormUrl, ENT_QUOTES) ?>', <?= htmlspecialchars(json_encode(t('form.create')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('ex.add')) ?></button>
+    </div>
 </div>
 
 <?php if ($totalExhibits > 0): ?>
@@ -179,8 +309,9 @@ require __DIR__ . '/lib/_header.php';
 <?php endif; ?>
 
 <?php if ($exhibits !== []): ?>
-    <div class="mb-3">
-        <input type="search" class="form-control" id="exhibitSearch" placeholder="<?= htmlspecialchars(t('ex.search')) ?>" autocomplete="off">
+    <div class="mb-3 d-flex flex-wrap gap-2">
+        <input type="search" class="form-control flex-grow-1" id="exhibitSearch" placeholder="<?= htmlspecialchars(t('ex.search')) ?>" autocomplete="off">
+        <button type="button" class="btn btn-outline-secondary" id="filterNoPhoto" aria-pressed="false"><?= htmlspecialchars(t('ex.filter_no_photo')) ?></button>
     </div>
 <?php endif; ?>
 
@@ -201,7 +332,7 @@ require __DIR__ . '/lib/_header.php';
                 <tr><td colspan="5" class="text-body-secondary"><?= htmlspecialchars($totalExhibits === 0 || $roomFilter === 'all' ? t('ex.empty') : t('ex.empty_filtered')) ?></td></tr>
             <?php endif; ?>
             <?php foreach ($exhibits as $e): ?>
-                <tr>
+                <tr data-has-photo="<?= !empty($e['cover']) ? '1' : '0' ?>">
                     <td>
                         <?php if (!empty($e['cover'])): ?>
                             <img src="/uploads/<?= htmlspecialchars(rawurlencode((string)$e['cover'])) ?>" alt="" class="rounded" style="width:44px;height:44px;object-fit:cover">
@@ -209,7 +340,12 @@ require __DIR__ . '/lib/_header.php';
                             <span class="d-inline-block rounded bg-body-secondary" style="width:44px;height:44px"></span>
                         <?php endif; ?>
                     </td>
-                    <td><?= htmlspecialchars(localized_name((string)$e['name'], $e['name_mm'] === null ? null : (string)$e['name_mm'])) ?></td>
+                    <td>
+                        <?= htmlspecialchars(localized_name((string)$e['name'], $e['name_mm'] === null ? null : (string)$e['name_mm'])) ?>
+                        <?php if (empty($e['cover'])): ?>
+                            <span class="badge text-bg-warning ms-2"><?= htmlspecialchars(t('ex.no_photo')) ?></span>
+                        <?php endif; ?>
+                    </td>
                     <td><?= htmlspecialchars(localized_name((string)($e['historical_period'] ?? ''), $e['historical_period_mm'] === null ? null : (string)$e['historical_period_mm'])) ?></td>
                     <td>
                         <?php $room = localized_room_name((string)($e['room_name'] ?? ''), $e['room_name_mm'] === null ? null : (string)$e['room_name_mm']); ?>
@@ -290,12 +426,27 @@ require __DIR__ . '/lib/_header.php';
     applyRoomCards();
 
     const search = document.getElementById('exhibitSearch');
+    const noPhotoFilter = document.getElementById('filterNoPhoto');
+    let noPhotoOnly = false;
+
+    function applyExhibitFilter() {
+        const q = search ? search.value.toLowerCase() : '';
+        document.querySelectorAll('#exhibitTable tbody tr[data-has-photo]').forEach(function (row) {
+            const matchesSearch = q === '' || row.textContent.toLowerCase().indexOf(q) !== -1;
+            const matchesPhoto = !noPhotoOnly || row.dataset.hasPhoto === '0';
+            row.hidden = !(matchesSearch && matchesPhoto);
+        });
+    }
+
     if (search) {
-        search.addEventListener('input', function () {
-            const q = search.value.toLowerCase();
-            document.querySelectorAll('#exhibitTable tbody tr').forEach(function (row) {
-                row.hidden = q !== '' && row.textContent.toLowerCase().indexOf(q) === -1;
-            });
+        search.addEventListener('input', applyExhibitFilter);
+    }
+    if (noPhotoFilter) {
+        noPhotoFilter.addEventListener('click', function () {
+            noPhotoOnly = !noPhotoOnly;
+            noPhotoFilter.classList.toggle('active', noPhotoOnly);
+            noPhotoFilter.setAttribute('aria-pressed', noPhotoOnly ? 'true' : 'false');
+            applyExhibitFilter();
         });
     }
 </script>

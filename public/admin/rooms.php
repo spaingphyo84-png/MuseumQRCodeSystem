@@ -42,12 +42,14 @@ $pageTitle = t('room.title');
 $active = 'rooms';
 require __DIR__ . '/lib/_header.php';
 ?>
-<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
     <div>
         <h1 class="mb-0"><?= htmlspecialchars(t('room.title')) ?></h1>
         <span class="muted"><?= htmlspecialchars(t('room.total', ['count' => count($rooms)])) ?></span>
     </div>
-    <button type="button" class="btn btn-primary" onclick="openRoomModal('room_form.php', <?= htmlspecialchars(json_encode(t('room.form.create')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('room.add')) ?></button>
+    <div class="d-flex flex-wrap gap-2 admin-page-actions">
+        <button type="button" class="btn btn-primary" onclick="openRoomModal('room_form.php', <?= htmlspecialchars(json_encode(t('room.form.create')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('room.add')) ?></button>
+    </div>
 </div>
 
 <?php if ($rooms !== []): ?>
@@ -96,7 +98,7 @@ require __DIR__ . '/lib/_header.php';
                     <div class="d-flex flex-wrap gap-1 mt-auto room-card-actions">
                         <a class="btn btn-primary btn-sm" href="exhibits.php?room_id=<?= $roomId ?>"><?= htmlspecialchars(t('room.view_exhibits')) ?></a>
                         <button type="button" class="btn btn-outline-secondary btn-sm" onclick="openRoomModal('room_form.php?id=<?= $roomId ?>', <?= htmlspecialchars(json_encode(t('room.edit')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('room.edit')) ?></button>
-                        <button type="button" class="btn btn-danger btn-sm" data-delete="<?= $roomId ?>" data-name="<?= htmlspecialchars($roomName, ENT_QUOTES) ?>"><?= htmlspecialchars(t('room.delete')) ?></button>
+                        <button type="button" class="btn btn-danger btn-sm" data-delete="<?= $roomId ?>" data-count="<?= (int)$r['exhibit_count'] ?>" data-name="<?= htmlspecialchars($roomName, ENT_QUOTES) ?>"><?= htmlspecialchars(t('room.delete')) ?></button>
                     </div>
                 </div>
             </div>
@@ -111,19 +113,26 @@ require __DIR__ . '/lib/_header.php';
 <form method="post" action="delete_room.php" id="deleteForm" class="d-none">
     <input type="hidden" name="csrf_token" value="<?= csrf_token() ?>">
     <input type="hidden" name="id" value="">
+    <input type="hidden" name="delete_exhibits" value="0">
 </form>
 
 <script>
     document.querySelectorAll('[data-delete]').forEach(function (btn) {
         btn.addEventListener('click', function () {
+            const exhibitCount = parseInt(btn.dataset.count || '0', 10);
             adminConfirm({
                 title: (window.ADMIN_I18N && window.ADMIN_I18N.confirmTitle) || 'Please confirm',
                 message: <?= json_encode(t('room.delete_message'), JSON_UNESCAPED_UNICODE) ?>.replace(':name', btn.dataset.name),
                 okLabel: (window.ADMIN_I18N && window.ADMIN_I18N.confirmOk) || 'Confirm',
                 okVariant: 'danger',
-                onConfirm: function () {
+                checkboxLabel: exhibitCount > 0
+                    ? 'ဤအခန်းထဲရှိ ပြပွဲပစ္စည်း (' + exhibitCount + ') ခုကိုပါ ဖျက်ရန်'
+                    : null,
+                checkboxChecked: false,
+                onConfirm: function (checked) {
                     const form = document.getElementById('deleteForm');
                     form.querySelector('[name="id"]').value = btn.dataset.delete;
+                    form.querySelector('[name="delete_exhibits"]').value = checked && exhibitCount > 0 ? '1' : '0';
                     form.submit();
                 }
             });

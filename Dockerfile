@@ -8,13 +8,15 @@ FROM php:8.3-apache
 # --- PHP extensions ---------------------------------------------------------
 #   pdo_mysql : all DB access
 #   gd        : getimagesize() for uploads + endroid/qr-code PngWriter
+#   zip       : offline .xlsx / .docx parsing with ZipArchive
 RUN apt-get update && apt-get install -y --no-install-recommends \
         libpng-dev \
         libjpeg62-turbo-dev \
         libfreetype6-dev \
+        libzip-dev \
         pango1.0-tools \
     && docker-php-ext-configure gd --with-freetype --with-jpeg \
-    && docker-php-ext-install -j"$(nproc)" gd pdo_mysql \
+    && docker-php-ext-install -j"$(nproc)" gd pdo_mysql zip \
     && a2enmod rewrite headers \
     && rm -rf /var/lib/apt/lists/*
 

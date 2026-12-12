@@ -178,10 +178,12 @@
           return;
         }
       }
+      const idField = form.querySelector('input[type="hidden"][name="id"]');
+      const isEdit = idField && parseInt(idField.value, 10) > 0;
       const files = form.querySelector('input[type="file"][name="images[]"]');
       const newCount = files && files.files ? files.files.length : 0;
       const keptRows = form.querySelectorAll('.image-row:not(.to-remove)').length;
-      if (newCount === 0 && keptRows === 0) {
+      if (!isEdit && newCount === 0 && keptRows === 0) {
         e.preventDefault();
         const i18n = window.ADMIN_I18N || {};
         adminToast(i18n.imageRequired || 'Please add at least one image.', 'danger');
@@ -279,7 +281,20 @@
   window.adminConfirm = function (options) {
     const modalEl = document.getElementById('confirmModal');
     if (!modalEl || !window.bootstrap) return;
-    confirmCallback = options.onConfirm || null;
+    const extraWrap = modalEl.querySelector('#confirmExtraWrap');
+    const extraCheck = modalEl.querySelector('#confirmExtraCheck');
+    const extraLabel = extraWrap ? extraWrap.querySelector('label') : null;
+    if (extraWrap && extraCheck && extraLabel) {
+      const hasExtra = !!options.checkboxLabel;
+      extraWrap.classList.toggle('d-none', !hasExtra);
+      extraLabel.textContent = hasExtra ? options.checkboxLabel : '';
+      extraCheck.checked = hasExtra && !!options.checkboxChecked;
+    }
+    confirmCallback = options.onConfirm
+      ? function () {
+          options.onConfirm(extraCheck ? extraCheck.checked : false);
+        }
+      : null;
     modalEl.querySelector('.modal-title').textContent = options.title || 'Please confirm';
     modalEl.querySelector('.confirm-message').textContent = options.message || 'Are you sure?';
     const ok = modalEl.querySelector('.confirm-ok');

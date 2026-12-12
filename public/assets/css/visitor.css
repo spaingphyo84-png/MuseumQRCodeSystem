@@ -387,11 +387,39 @@
         margin: 0;
         overflow-wrap: anywhere;
       }
+      .spec-measurement {
+        display: block;
+        overflow-wrap: anywhere;
+      }
+      .spec-measurement + .spec-measurement {
+        margin-top: 0.15rem;
+      }
       html[lang="mm"] .specs {
         line-height: 1.9;
       }
       .specs[hidden] {
         display: none;
+      }
+      .description[hidden] {
+        display: none;
+      }
+
+      @media (max-width: 640px) {
+        .specs {
+          grid-template-columns: 1fr;
+          gap: 0.15rem 0;
+        }
+        .specs dt {
+          font-size: 0.82rem;
+          color: rgba(44, 44, 44, 0.72);
+          margin-top: 0.55rem;
+        }
+        .specs dt:first-child {
+          margin-top: 0;
+        }
+        .specs dd {
+          width: 100%;
+        }
       }
 
       /* ---------- Related exhibits ---------- */

@@ -1,6 +1,6 @@
 <?php declare(strict_types=1);
 require __DIR__ . '/lib/auth.php';
-require __DIR__ . '/../../vendor/autoload.php';
+require_once __DIR__ . '/lib/qr.php';
 
 // Allow CLI execution (bypass session auth)
 if (PHP_SAPI === 'cli') {
@@ -20,56 +20,6 @@ if (PHP_SAPI === 'cli') {
     }
 }
 
-use Endroid\QrCode\QrCode;
-use Endroid\QrCode\Writer\PngWriter;
-use Endroid\QrCode\Encoding\Encoding;
-use Endroid\QrCode\ErrorCorrectionLevel\ErrorCorrectionLevelMedium;
-
-function qr_download_filename(string $name, int $id): string
-{
-    $slug = preg_replace('/[^a-z0-9]+/', '-', strtolower($name)) ?? '';
-    $slug = rtrim(substr(trim($slug, '-'), 0, 60), '-');
-    if ($slug === '') {
-        $slug = 'exhibit';
-    }
-
-    return 'qr-' . $id . '-' . $slug . '.png';
-}
-
-function render_qr_label_line(string $text, string $fontFamily, int $fontSize, int $maxWidth): GdImage
-{
-    $tempPath = sys_get_temp_dir() . '/qrlabel_' . bin2hex(random_bytes(8)) . '.png';
-
-    $command = sprintf(
-        'LANG=C.utf8 XDG_CACHE_HOME=/tmp pango-view -q --pixels --font=%s --foreground=#2c2c2c --background=#ffffff --margin=0 --text=%s --output=%s',
-        escapeshellarg($fontFamily . ' ' . $fontSize),
-        escapeshellarg($text),
-        escapeshellarg($tempPath)
-    );
-    exec($command, $output, $status);
-    $image = $status === 0 ? imagecreatefrompng($tempPath) : false;
-    unlink($tempPath);
-
-    if ($image === false) {
-        throw new RuntimeException('Could not render QR label text.');
-    }
-
-    $width = imagesx($image);
-    $height = imagesy($image);
-    if ($width <= $maxWidth) {
-        return $image;
-    }
-
-    $scaledWidth = $maxWidth;
-    $scaledHeight = max(1, (int)round($height * $maxWidth / $width));
-    $scaled = imagecreatetruecolor($scaledWidth, $scaledHeight);
-    imagefill($scaled, 0, 0, imagecolorallocate($scaled, 255, 255, 255));
-    imagecopyresampled($scaled, $image, 0, 0, 0, 0, $scaledWidth, $scaledHeight, $width, $height);
-    imagedestroy($image);
-
-    return $scaled;
-}
-
 $pdo = new PDO(
     "mysql:host=$DB_HOST;dbname=$DB_NAME;charset=utf8mb4",
     $DB_USER,
@@ -77,102 +27,16 @@ $pdo = new PDO(
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+06:30'"]
 );
 
-// Build visitor URL for QR code
-$visitorUrl = $BASE_URL . '/?id=' . $exhibitId;
-
-$exhibitStmt = $pdo->prepare('SELECT name, name_mm FROM exhibits WHERE id = ?');
-$exhibitStmt->execute([$exhibitId]);
-$exhibit = $exhibitStmt->fetch(PDO::FETCH_ASSOC) ?: [];
-
-$englishName = trim((string)($exhibit['name'] ?? ''));
-$myanmarName = trim((string)($exhibit['name_mm'] ?? ''));
-$labelName = $englishName;
-$labelFont = 'Open Sans';
-if ($englishName === '') {
-    $labelName = $myanmarName !== '' ? $myanmarName : 'Exhibit #' . $exhibitId;
-    $labelFont = $myanmarName !== '' ? 'Noto Sans Myanmar' : 'Open Sans';
-}
-
-$downloadName = qr_download_filename($englishName !== '' ? $englishName : 'Exhibit #' . $exhibitId, $exhibitId);
-
-$labelLines = [];
-if ($myanmarName !== '' && $myanmarName !== $labelName) {
-    $labelLines[] = ['text' => $myanmarName, 'font' => 'Noto Sans Myanmar'];
-}
-$labelLines[] = ['text' => $labelName, 'font' => $labelFont];
-$labelFontSize = 16;
-$labelSpacing = 4;
-$labelPadding = 10;
-
-$qr = (new QrCode($visitorUrl))
-    ->setSize(300)
-    ->setMargin(10)
-    ->setErrorCorrectionLevel(new ErrorCorrectionLevelMedium())
-    ->setEncoding(new Encoding('UTF-8'));
-
-$writer = new PngWriter();
-$result = $writer->write($qr);
-$qrImage = imagecreatefromstring($result->getString());
-if ($qrImage === false) {
-    http_response_code(500);
-    exit('Could not read generated QR image.');
-}
-
-$qrWidth = imagesx($qrImage);
-$qrHeight = imagesy($qrImage);
-
 try {
-    $renderedLines = [];
-    foreach ($labelLines as $labelLine) {
-        $renderedLines[] = render_qr_label_line($labelLine['text'], $labelLine['font'], $labelFontSize, $qrWidth - 20);
-    }
-} catch (RuntimeException $e) {
+    $qr = generate_exhibit_qr($pdo, $UPLOAD_DIR, $BASE_URL, $exhibitId);
+} catch (Throwable $e) {
     http_response_code(500);
     exit($e->getMessage());
 }
 
-$labelHeight = $labelPadding * 2;
-foreach ($renderedLines as $index => $lineImage) {
-    $labelHeight += imagesy($lineImage);
-    if ($index > 0) {
-        $labelHeight += $labelSpacing;
-    }
-}
-
-$canvas = imagecreatetruecolor($qrWidth, $qrHeight + $labelHeight);
-if ($canvas === false) {
-    http_response_code(500);
-    exit('Could not create QR label canvas.');
-}
-
-$white = imagecolorallocate($canvas, 255, 255, 255);
-imagefill($canvas, 0, 0, $white);
-imagecopy($canvas, $qrImage, 0, 0, 0, 0, $qrWidth, $qrHeight);
-
-$y = $qrHeight + $labelPadding;
-foreach ($renderedLines as $lineImage) {
-    $x = (int)round(($qrWidth - imagesx($lineImage)) / 2);
-    imagecopy($canvas, $lineImage, $x, $y, 0, 0, imagesx($lineImage), imagesy($lineImage));
-    $y += imagesy($lineImage) + $labelSpacing;
-    imagedestroy($lineImage);
-}
-
-$qrDir = $UPLOAD_DIR . '/qr';
-if (!is_dir($qrDir) && !mkdir($qrDir, 0775, true) && !is_dir($qrDir)) {
-    http_response_code(500);
-    exit('Could not create QR output directory.');
-}
-$qrPath = $qrDir . '/' . $exhibitId . '.png';
-if (is_file($qrPath) && !@unlink($qrPath)) {
-    http_response_code(500);
-    exit('Could not replace existing QR image.');
-}
-if (!imagepng($canvas, $qrPath)) {
-    http_response_code(500);
-    exit('Could not write QR image.');
-}
-imagedestroy($qrImage);
-imagedestroy($canvas);
+$visitorUrl = $qr['visitor_url'];
+$downloadName = $qr['download_name'];
+$qrPath = $qr['path'];
 
 // Output simple result for both web and CLI
 if (php_sapi_name() === 'cli') {

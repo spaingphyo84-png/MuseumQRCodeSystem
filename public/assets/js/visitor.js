@@ -302,10 +302,15 @@
         "diameter",
         "weight",
       ];
+            function isBlankSpec(v) {
+        if (v === null || v === undefined) return true;
+        const s = String(v).trim();
+        return s === "" || s === "-" || s === "—" || s === "–" || s.toLowerCase() === "n/a" || s.toLowerCase() === "null";
+      }
       function appendMeasurements(specs) {
         const parts = MEASURE_ORDER.map((key) => {
           const value = specs[key]?.[lang];
-          if (!value) return "";
+          if (isBlankSpec(value)) return "";
           const label = ui[lang].spec[key];
           return lang === "mm" ? `${label} ${value}` : `${label}: ${value}`;
         }).filter(Boolean);
@@ -315,10 +320,12 @@
         dt.textContent = ui[lang].spec.dimensions;
 
         const dd = document.createElement("dd");
-        const text = document.createElement("p");
-        text.className = "spec-measurements-text";
-        text.textContent = parts.join(lang === "mm" ? "၊ " : " · ");
-        dd.appendChild(text);
+        parts.forEach((part) => {
+          const line = document.createElement("div");
+          line.className = "spec-measurement";
+          line.textContent = part;
+          dd.appendChild(line);
+        });
 
         specsEl.appendChild(dt);
         specsEl.appendChild(dd);
@@ -337,7 +344,7 @@
           const entry = specs[key];
           if (!entry) return;
           const value = entry[lang];
-          if (!value) return;
+          if (isBlankSpec(value)) return;
           const dt = document.createElement("dt");
           dt.textContent = ui[lang].spec[key];
           const dd = document.createElement("dd");
@@ -351,7 +358,7 @@
           if (!key.startsWith("custom:")) return;
           const entry = specs[key];
           const value = entry[lang] || entry.en;
-          if (!value) return;
+          if (isBlankSpec(value)) return;
           const dt = document.createElement("dt");
           dt.textContent =
             entry.label_en !== undefined
@@ -381,7 +388,10 @@
         }
 
         titleEl.textContent = data.title;
-        descEl.textContent = data.description;
+        const desc = data.description;
+        const hideDesc = isBlankSpec(desc);
+        descEl.textContent = hideDesc ? "" : desc;
+        descEl.hidden = hideDesc;
         document.title = `${data.title} ${ui[lang].titleSuffix}`;
 
         renderSpecs(ex);

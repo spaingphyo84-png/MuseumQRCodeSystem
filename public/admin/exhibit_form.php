@@ -314,11 +314,13 @@ if ($attrRows === []) {
                                     <span class="drag-handle" aria-hidden="true">&#8942;&#8942;</span>
                                     <img src="/uploads/<?= htmlspecialchars(rawurlencode((string)$image['path'])) ?>" alt="">
                                     <span class="file-name"><?= htmlspecialchars((string)$image['path']) ?></span>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="moveImage(this,-1)" aria-label="Move up">&#8593;</button>
-                                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="moveImage(this,1)" aria-label="Move down">&#8595;</button>
-                                    <label class="remove-toggle">
-                                        <input type="checkbox" name="remove_image[]" value="<?= (int)$image['id'] ?>"> <?= htmlspecialchars(t('form.remove')) ?>
-                                    </label>
+                                    <div class="image-row-actions">
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="moveImage(this,-1)" aria-label="Move up">&#8593;</button>
+                                        <button type="button" class="btn btn-outline-secondary btn-sm" onclick="moveImage(this,1)" aria-label="Move down">&#8595;</button>
+                                        <label class="remove-toggle">
+                                            <input type="checkbox" name="remove_image[]" value="<?= (int)$image['id'] ?>"> <?= htmlspecialchars(t('form.remove')) ?>
+                                        </label>
+                                    </div>
                                 </div>
                             <?php endforeach; ?>
                         </div>

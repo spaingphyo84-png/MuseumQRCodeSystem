@@ -23,6 +23,36 @@ function import_normalize_header(string $value): string
 }
 
 /**
+ * Sanitize a single cell value: strip control chars and neutralize spreadsheet
+ * formula errors so they are never stored/displayed as real data.
+ */
+function import_sanitize_cell(string $value): string
+{
+    $value = str_replace(["\xC2\xA0"], ' ', $value);
+    // Remove ASCII control chars except tab/newline/carriage return (already normalized earlier where needed)
+    $value = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $value) ?? $value;
+    $value = trim($value);
+    if ($value === '') {
+        return '';
+    }
+    // Excel/Sheets formula errors
+    if (preg_match('/^(#REF!|#N\/A|#VALUE!|#NAME\?|#DIV\/0!|#NULL!|#NUM!|#CALC!|#SPILL!|#FIELD!|#BLOCKED!|#UNKNOWN!|#GETTING_DATA|#ERROR!)$/i', $value)) {
+        return '';
+    }
+    // Some exports leak "Err:..." markers
+    if (preg_match('/^Err:\s*\d+/i', $value)) {
+        return '';
+    }
+    return $value;
+}
+
+function import_is_formula_error(string $value): bool
+{
+    $v = trim($value);
+    return $v !== '' && import_sanitize_cell($v) === '' && preg_match('/^(#|Err:)/i', $v) === 1;
+}
+
+/**
  * @return array<string, string>
  */
 function import_header_aliases(): array
@@ -103,6 +133,38 @@ function import_default_columns(): array
     return [
         'name', 'name_mm', 'category', 'historical_period', 'discovery_period',
         'origin', 'length', 'width', 'height', 'diameter', 'weight', 'room', 'note',
+    ];
+}
+
+/**
+ * System fields available for interactive column mapping (import target).
+ * label_mm is shown to admin.
+ * @return array<string, array{label_mm:string, label_en:string, required?:bool}>
+ */
+function import_system_fields(): array
+{
+    return [
+        'name' => ['label_mm' => 'ပစ္စည်းအမည် (English/Primary)', 'label_en' => 'Name'],
+        'name_mm' => ['label_mm' => 'ပစ္စည်းအမည် (မြန်မာ)', 'label_en' => 'Name (MM)', 'required' => true],
+        'category_mm' => ['label_mm' => 'ပြုလုပ်ထားသည့် ပစ္စည်းအမျိုးအစား', 'label_en' => 'Category (MM)'],
+        'category' => ['label_mm' => 'ပစ္စည်းအမျိုးအစား (English)', 'label_en' => 'Category'],
+        'historical_period_mm' => ['label_mm' => 'ခေတ်ကာလ', 'label_en' => 'Historical period (MM)'],
+        'historical_period' => ['label_mm' => 'ခေတ်ကာလ (English)', 'label_en' => 'Historical period'],
+        'discovery_period_mm' => ['label_mm' => 'တွေ့ရှိကာလ', 'label_en' => 'Discovery period (MM)'],
+        'discovery_period' => ['label_mm' => 'တွေ့ရှိကာလ (English)', 'label_en' => 'Discovery period'],
+        'origin' => ['label_mm' => 'တွေ့ရှိဒေသ', 'label_en' => 'Origin / Found place'],
+        'length_mm' => ['label_mm' => 'အလျား', 'label_en' => 'Length'],
+        'width_mm' => ['label_mm' => 'အနံ', 'label_en' => 'Width'],
+        'height_mm' => ['label_mm' => 'အမြင့်', 'label_en' => 'Height'],
+        'diameter_mm' => ['label_mm' => 'အချင်း', 'label_en' => 'Diameter'],
+        'weight_mm' => ['label_mm' => 'အလေးချိန်', 'label_en' => 'Weight'],
+        'note_mm' => ['label_mm' => 'မှတ်ချက်', 'label_en' => 'Note (MM)'],
+        'note' => ['label_mm' => 'မှတ်ချက် (English)', 'label_en' => 'Note'],
+        'description_mm' => ['label_mm' => 'ဖော်ပြချက်', 'label_en' => 'Description (MM)'],
+        'description' => ['label_mm' => 'ဖော်ပြချက် (English)', 'label_en' => 'Description'],
+        'inventory_no' => ['label_mm' => 'တိုက်ပိုင်အမှတ်', 'label_en' => 'Inventory no.'],
+        'room' => ['label_mm' => 'အခန်း', 'label_en' => 'Room'],
+        '__ignore__' => ['label_mm' => '-- မထည့်ပါ (Ignore) --', 'label_en' => '-- Ignore --'],
     ];
 }
 
@@ -461,7 +523,7 @@ function import_prepare_clean_rows(array $rows): array
         }
         $line = [];
         foreach ($row as $cell) {
-            $line[] = trim((string)$cell);
+            $line[] = import_sanitize_cell((string)$cell);
         }
         while ($line !== [] && end($line) === '') {
             array_pop($line);
@@ -1195,7 +1257,7 @@ function import_parse_xlsx_with_images(string $path): array
                         }
                     }
                 }
-                $cells[import_column_index($cell->getAttribute('r'))] = trim($value);
+                $cells[import_column_index($cell->getAttribute('r'))] = import_sanitize_cell((string)$value);
             }
 
             if ($cells === []) {
@@ -1608,4 +1670,387 @@ function import_move_myanmar_to_mm(array $records): array
 function import_has_myanmar(string $value): bool
 {
     return (bool)preg_match('/[\x{1000}-\x{109F}\x{A9E0}-\x{A9FF}\x{AA60}-\x{AA7F}]/u', $value);
+}
+
+/**
+ * Read raw rows from an uploaded file (no header mapping) for preview/mapping UI.
+ * @return list<list<string>>
+ */
+function import_read_raw_rows(string $path, string $originalName): array
+{
+    $extension = strtolower(pathinfo($originalName, PATHINFO_EXTENSION));
+    if ($extension === 'csv') {
+        return import_read_csv_rows($path);
+    }
+    if ($extension === 'xlsx') {
+        return import_read_xlsx_rows($path);
+    }
+    if ($extension === 'docx') {
+        return import_read_docx_rows($path);
+    }
+    throw new RuntimeException('Unsupported file type. Use .csv, .xlsx or .docx.');
+}
+
+/** @return list<list<string>> */
+function import_read_csv_rows(string $path): array
+{
+    $data = file_get_contents($path);
+    if ($data === false) {
+        throw new RuntimeException('Could not read the CSV file.');
+    }
+    if (str_starts_with($data, "\xEF\xBB\xBF")) {
+        $data = substr($data, 3);
+    }
+    if (!preg_match('//u', $data)) {
+        if (function_exists('mb_convert_encoding')) {
+            $data = mb_convert_encoding($data, 'UTF-8', 'Windows-1252');
+        } elseif (function_exists('iconv')) {
+            $data = (string)iconv('Windows-1252', 'UTF-8//IGNORE', $data);
+        }
+    }
+    $sampleLine = '';
+    foreach (preg_split('/\r\n|\n|\r/', $data) ?: [] as $line) {
+        if (trim($line) !== '') { $sampleLine = $line; break; }
+    }
+    $delimiter = ',';
+    $best = -1;
+    foreach ([',', ';', "\t"] as $candidate) {
+        $count = substr_count($sampleLine, $candidate);
+        if ($count > $best) { $best = $count; $delimiter = $candidate; }
+    }
+    $handle = fopen('php://temp', 'r+');
+    if ($handle === false) throw new RuntimeException('Could not open the CSV file.');
+    fwrite($handle, $data);
+    rewind($handle);
+    $rows = [];
+    while (($row = fgetcsv($handle, 0, $delimiter)) !== false) {
+        $rows[] = array_map(static fn ($v): string => import_sanitize_cell((string)$v), $row);
+    }
+    fclose($handle);
+    return $rows;
+}
+
+/** @return list<list<string>> */
+function import_read_xlsx_rows(string $path): array
+{
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('ZIP support is not available on this server.');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($path) !== true) {
+        throw new RuntimeException('Could not open the Excel file.');
+    }
+    try {
+        $mainNs = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main';
+        $relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
+        $packageRelNs = 'http://schemas.openxmlformats.org/package/2006/relationships';
+        $sheetPath = 'xl/worksheets/sheet1.xml';
+        $workbookXml = $zip->getFromName('xl/workbook.xml');
+        if ($workbookXml !== false) {
+            $workbook = import_load_xml($workbookXml, 'workbook');
+            $xpath = new DOMXPath($workbook);
+            $xpath->registerNamespace('m', $mainNs);
+            $xpath->registerNamespace('r', $relNs);
+            $sheet = $xpath->query('//m:sheets/m:sheet')->item(0);
+            if ($sheet instanceof DOMElement) {
+                $relationshipId = $sheet->getAttributeNS($relNs, 'id');
+                if ($relationshipId !== '') {
+                    $relsXml = $zip->getFromName('xl/_rels/workbook.xml.rels');
+                    if ($relsXml !== false) {
+                        $rels = import_load_xml($relsXml, 'workbook relationships');
+                        $relXpath = new DOMXPath($rels);
+                        $relXpath->registerNamespace('r', $packageRelNs);
+                        foreach ($relXpath->query('//r:Relationship') as $relationship) {
+                            if (!$relationship instanceof DOMElement || $relationship->getAttribute('Id') !== $relationshipId) continue;
+                            $target = ltrim($relationship->getAttribute('Target'), '/');
+                            if ($target === '') break;
+                            $sheetPath = str_starts_with($target, 'xl/') ? $target : 'xl/' . $target;
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+        $sheetXml = $zip->getFromName($sheetPath);
+        if ($sheetXml === false) {
+            for ($i = 0; $i < $zip->numFiles; $i++) {
+                $name = (string)$zip->getNameIndex($i);
+                if (preg_match('#^xl/worksheets/[^/]+\.xml$#', $name)) { $sheetXml = $zip->getFromName($name); break; }
+            }
+        }
+        if ($sheetXml === false) throw new RuntimeException('The Excel file has no worksheet.');
+        $sharedStrings = [];
+        $sharedXml = $zip->getFromName('xl/sharedStrings.xml');
+        if ($sharedXml !== false) {
+            $shared = import_load_xml($sharedXml, 'shared strings');
+            $sharedXpath = new DOMXPath($shared);
+            $sharedXpath->registerNamespace('m', $mainNs);
+            foreach ($sharedXpath->query('//m:si') as $item) { $sharedStrings[] = $item->textContent; }
+        }
+        $sheetDom = import_load_xml($sheetXml, 'worksheet');
+        $sheetXpath = new DOMXPath($sheetDom);
+        $sheetXpath->registerNamespace('m', $mainNs);
+        $rows = [];
+        foreach ($sheetXpath->query('//m:sheetData/m:row') as $rowElement) {
+            if (!$rowElement instanceof DOMElement) continue;
+            $cells = [];
+            foreach ($sheetXpath->query('m:c', $rowElement) as $cell) {
+                if (!$cell instanceof DOMElement) continue;
+                $type = $cell->getAttribute('t');
+                $value = '';
+                if ($type === 'inlineStr') {
+                    $inline = $sheetXpath->query('m:is', $cell)->item(0);
+                    if ($inline !== null) $value = $inline->textContent;
+                } else {
+                    $raw = $sheetXpath->query('m:v', $cell)->item(0);
+                    if ($raw !== null) {
+                        $value = $raw->textContent;
+                        if ($type === 's') $value = $sharedStrings[(int)$value] ?? '';
+                        elseif ($type === '' || $type === 'n') $value = import_clean_float_artifacts($value);
+                    }
+                }
+                $cells[import_column_index($cell->getAttribute('r'))] = import_sanitize_cell((string)$value);
+            }
+            if ($cells === []) { $rows[] = []; continue; }
+            $maxIndex = max(array_keys($cells));
+            $line = array_fill(0, $maxIndex + 1, '');
+            foreach ($cells as $index => $value) $line[$index] = $value;
+            $rows[] = $line;
+        }
+        return $rows;
+    } finally {
+        $zip->close();
+    }
+}
+
+/** @return list<list<string>> */
+function import_read_docx_rows(string $path): array
+{
+    if (!class_exists('ZipArchive')) {
+        throw new RuntimeException('ZIP support is not available on this server.');
+    }
+    $zip = new ZipArchive();
+    if ($zip->open($path) !== true) throw new RuntimeException('Could not open the Word file.');
+    try {
+        $documentXml = $zip->getFromName('word/document.xml');
+        if ($documentXml === false) throw new RuntimeException('The Word file has no document.');
+        $wordNs = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+        $document = import_load_xml($documentXml, 'Word document');
+        $xpath = new DOMXPath($document);
+        $xpath->registerNamespace('w', $wordNs);
+        $rows = [];
+        foreach ($xpath->query('//w:tbl') as $table) {
+            if (!$table instanceof DOMElement) continue;
+            foreach ($xpath->query('w:tr', $table) as $row) {
+                if (!$row instanceof DOMElement) continue;
+                $cells = [];
+                foreach ($xpath->query('w:tc', $row) as $cell) {
+                    if (!$cell instanceof DOMElement) continue;
+                    $text = '';
+                    foreach ($xpath->query('.//w:t', $cell) as $textNode) $text .= $textNode->textContent;
+                    $cells[] = import_sanitize_cell($text);
+                }
+                $rows[] = $cells;
+            }
+            if ($rows !== []) break; // first table is the data table
+        }
+        if ($rows === []) {
+            // fallback: paragraphs as single column
+            foreach ($xpath->query('//w:body/w:p') as $p) {
+                if (!$p instanceof DOMElement) continue;
+                $text = '';
+                foreach ($xpath->query('.//w:t', $p) as $tn) $text .= $tn->textContent;
+                $text = import_sanitize_cell($text);
+                if ($text !== '') $rows[] = [$text];
+            }
+        }
+        return $rows;
+    } finally { $zip->close(); }
+}
+
+/**
+ * Build a preview structure for the mapping UI.
+ * @param list<list<string>> $rows
+ * @return array{headers:list<string>, header_row_index:int, data_start:int, sample_rows:list<list<string>>, total_data_rows:int, suggested_map:array<int,string>}
+ */
+function import_preview_from_rows(array $rows): array
+{
+    $clean = import_prepare_clean_rows($rows);
+    if ($clean === []) {
+        throw new RuntimeException('The uploaded file is empty or has no readable rows.');
+    }
+    $layout = import_detect_header_layout(array_map(static fn(array $r): array => $r['line'], $clean));
+    $headerPos = max(0, (int)$layout['dataStart'] - 1);
+    $headerLine = $clean[$headerPos]['line'] ?? [];
+    // If detection fell back to defaults with recognized 0, still use first row as header for display
+    if (($layout['recognized'] ?? 0) === 0) {
+        $headerPos = 0;
+        $headerLine = $clean[0]['line'] ?? [];
+        $layout['dataStart'] = 1;
+    }
+    $maxCols = count($headerLine);
+    foreach ($clean as $c) { $maxCols = max($maxCols, count($c['line'])); }
+    // pad header
+    for ($i = 0; $i < $maxCols; $i++) {
+        if (!isset($headerLine[$i])) $headerLine[$i] = '';
+    }
+    // suggested mapping per column index
+    $suggested = [];
+    $fields = $layout['fields'] ?? [];
+    for ($i = 0; $i < $maxCols; $i++) {
+        $f = $fields[$i] ?? null;
+        if ($f === null || $f === '') {
+            // try matching header text directly
+            $f = import_match_header((string)($headerLine[$i] ?? ''));
+        }
+        // normalize combined dimensions to a note-friendly ignore? keep as null; user can map
+        if ($f === 'dimensions_combined') $f = '__ignore__';
+        $suggested[$i] = $f ?? '__ignore__';
+    }
+    // data rows
+    $dataRows = [];
+    for ($i = (int)$layout['dataStart']; $i < count($clean); $i++) {
+        $line = $clean[$i]['line'];
+        // pad
+        $padded = [];
+        for ($c = 0; $c < $maxCols; $c++) $padded[$c] = (string)($line[$c] ?? '');
+        // skip fully empty
+        $allEmpty = true;
+        foreach ($padded as $v) { if (trim($v) !== '') { $allEmpty = false; break; } }
+        if ($allEmpty) continue;
+        $dataRows[] = $padded;
+    }
+    $sample = array_slice($dataRows, 0, 5);
+    return [
+        'headers' => array_values($headerLine),
+        'header_row_index' => $clean[$headerPos]['orig'] ?? $headerPos,
+        'data_start' => (int)$layout['dataStart'],
+        'sample_rows' => $sample,
+        'total_data_rows' => count($dataRows),
+        'suggested_map' => $suggested,
+    ];
+}
+
+/**
+ * Apply an explicit column mapping to raw rows and build records.
+ * @param list<list<string>> $rows
+ * @param array<int,string> $map colIndex => field name or __ignore__
+ * @return list<array<string,string>>
+ */
+function import_apply_mapping(array $rows, array $map): array
+{
+    $clean = import_prepare_clean_rows($rows);
+    if ($clean === []) return [];
+    $layout = import_detect_header_layout(array_map(static fn(array $r): array => $r['line'], $clean));
+    // if mapping was provided by user, use detected data_start but fall back safely
+    $dataStart = (int)($layout['dataStart'] ?? 1);
+    if (($layout['recognized'] ?? 0) === 0) $dataStart = 1;
+
+    $maxCols = 0;
+    foreach ($clean as $c) $maxCols = max($maxCols, count($c['line']));
+    // normalize map
+    $normMap = [];
+    for ($i = 0; $i < $maxCols; $i++) {
+        $f = isset($map[$i]) ? (string)$map[$i] : '__ignore__';
+        $normMap[$i] = ($f === '' || $f === '__ignore__') ? null : $f;
+    }
+
+    $records = [];
+    $lastValues = [];
+    $dimensionFields = ['length', 'width', 'height', 'diameter', 'weight', 'length_mm','width_mm','height_mm','diameter_mm','weight_mm'];
+    for ($i = $dataStart; $i < count($clean); $i++) {
+        $line = $clean[$i]['line'];
+        $record = [];
+        $rowHasAny = false;
+        foreach ($normMap as $index => $field) {
+            if ($field === null) continue;
+            $raw = trim((string)($line[$index] ?? ''));
+            $explicitBlank = import_is_blank_marker($raw);
+            $value = $explicitBlank ? '' : $raw;
+            if ($value !== '') $rowHasAny = true;
+            if ($value === '' && !$explicitBlank && !in_array($field, $dimensionFields, true) && isset($lastValues[$field]) && $lastValues[$field] !== '') {
+                $value = $lastValues[$field];
+            }
+            if ($value === '') continue;
+            $value = import_clean_float_artifacts($value);
+            if (isset($record[$field]) && $record[$field] !== '') $record[$field] .= ' ' . $value;
+            else $record[$field] = $value;
+        }
+        if (!$rowHasAny && $record === []) continue;
+
+        // measurements normalization (keep mm fields as-is with units)
+        foreach (['length','width','height','diameter','weight'] as $dimField) {
+            $mmKey = $dimField . '_mm';
+            $raw = trim((string)($record[$mmKey] ?? $record[$dimField] ?? ''));
+            if ($raw === '' || import_is_blank_marker($raw)) { unset($record[$dimField], $record[$mmKey]); continue; }
+            $raw = import_clean_float_artifacts($raw);
+            $defaultUnit = $dimField === 'weight' ? 'g' : 'cm';
+            $raw = import_apply_default_unit($raw, $defaultUnit);
+            $record[$mmKey] = import_ascii_to_myanmar_digits($raw);
+            unset($record[$dimField]);
+        }
+
+        $name = trim((string)($record['name'] ?? ''));
+        $nameMm = trim((string)($record['name_mm'] ?? ''));
+        if ($name !== '' && $nameMm === '') $record['name_mm'] = $name;
+        elseif ($nameMm !== '' && $name === '') $record['name'] = $nameMm;
+        if (!empty($record['name']) && !empty($record['name_mm']) && preg_match('/[\x{1000}-\x{109F}]/u', (string)$record['name'])) {
+            $record['name_mm'] = (string)$record['name'];
+        }
+        $inventoryNo = trim((string)($record['inventory_no'] ?? ''));
+        if ($inventoryNo !== '' && !import_is_blank_marker($inventoryNo)) {
+            $record['extra_attributes'] = ['တိုက်ပိုင်အမှတ်' => $inventoryNo];
+        }
+        unset($record['inventory_no'], $record['serial_no'], $record['photo']);
+
+        if (import_record_is_empty($record)) continue;
+
+        foreach ($record as $k => $v) {
+            if (!is_string($v)) continue;
+            if (trim($v) !== '' && !import_is_blank_marker($v)) $lastValues[$k] = $v;
+        }
+        $records[] = $record;
+    }
+    return $records;
+}
+
+/**
+ * Enforce DB column length limits to prevent SQL "data too long" errors.
+ * @param array<string,mixed> $record
+ * @return array<string,mixed>
+ */
+function import_clamp_record_lengths(array $record): array
+{
+    $limits = [
+        'name' => 255, 'name_mm' => 255,
+        'historical_period' => 100, 'historical_period_mm' => 100,
+        'material' => 255, 'material_mm' => 255,
+        'category' => 255, 'category_mm' => 255,
+        'discovery_period' => 255, 'discovery_period_mm' => 255,
+        'length' => 255, 'length_mm' => 255,
+        'width' => 255, 'width_mm' => 255,
+        'height' => 255, 'height_mm' => 255,
+        'diameter' => 255, 'diameter_mm' => 255,
+        'weight' => 255, 'weight_mm' => 255,
+        'origin' => 100,
+        'note' => 255, 'note_mm' => 255,
+    ];
+    foreach ($limits as $field => $max) {
+        if (!isset($record[$field]) || !is_string($record[$field])) continue;
+        $v = trim($record[$field]);
+        if ($v === '') { $record[$field] = $v; continue; }
+        if (function_exists('mb_strlen') && function_exists('mb_substr')) {
+            if (mb_strlen($v, 'UTF-8') > $max) $v = mb_substr($v, 0, $max, 'UTF-8');
+        } else {
+            if (strlen($v) > $max) $v = substr($v, 0, $max);
+        }
+        $record[$field] = trim($v);
+    }
+    // description TEXT columns - cap generously
+    foreach (['description','description_mm'] as $df) {
+        if (isset($record[$df]) && is_string($record[$df]) && strlen($record[$df]) > 65000) {
+            $record[$df] = substr($record[$df], 0, 65000);
+        }
+    }
+    return $record;
 }

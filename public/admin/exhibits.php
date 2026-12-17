@@ -9,93 +9,6 @@ $pdo = new PDO(
     [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION, PDO::MYSQL_ATTR_INIT_COMMAND => "SET time_zone = '+06:30'"]
 );
 
-if (($_GET['action'] ?? '') === 'export_csv') {
-    $exportStmt = $pdo->query(
-        'SELECT e.id, r.name AS room_name, r.name_mm AS room_name_mm,
-                e.name, e.name_mm,
-                e.category, e.category_mm,
-                e.historical_period, e.historical_period_mm,
-                e.discovery_period, e.discovery_period_mm,
-                e.origin,
-                e.length, e.length_mm, e.width, e.width_mm, e.height, e.height_mm,
-                e.diameter, e.diameter_mm, e.weight, e.weight_mm,
-                e.note, e.note_mm,
-                (SELECT COUNT(*) FROM exhibit_images i WHERE i.exhibit_id = e.id) AS photo_count
-         FROM exhibits e
-         LEFT JOIN rooms r ON r.id = e.room_id
-         ORDER BY r.name, e.id'
-    );
-    $rows = $exportStmt->fetchAll(PDO::FETCH_ASSOC);
-
-    $filename = 'exhibits_export_' . date('Ymd_His') . '.csv';
-    header('Content-Type: text/csv; charset=UTF-8');
-    header('Content-Disposition: attachment; filename="' . $filename . '"');
-    header('Pragma: no-cache');
-    header('Expires: 0');
-
-    $out = fopen('php://output', 'w');
-    // UTF-8 BOM for Excel compatibility
-    fwrite($out, "\xEF\xBB\xBF");
-    fputcsv($out, [
-        'ID',
-        'အခန်းအမည် (Room)',
-        'Room (English)',
-        'ပစ္စည်းအမည် (Name MM)',
-        'Name (English)',
-        'အမျိုးအစား (Category MM)',
-        'Category (English)',
-        'ခေတ်ကာလ (Period MM)',
-        'Period (English)',
-        'တွေ့ရှိကာလ (Discovery Period MM)',
-        'Discovery Period (English)',
-        'တွေ့ရှိဒေသ (Origin)',
-        'အလျား (Length MM)',
-        'Length',
-        'အနံ (Width MM)',
-        'Width',
-        'အမြင့် (Height MM)',
-        'Height',
-        'အချင်း (Diameter MM)',
-        'Diameter',
-        'အလေးချိန် (Weight MM)',
-        'Weight',
-        'မှတ်ချက် (Note MM)',
-        'Note',
-        'ဓာတ်ပုံအရေအတွက် (Photo Count)',
-    ]);
-    foreach ($rows as $r) {
-        fputcsv($out, [
-            (int)$r['id'],
-            (string)($r['room_name_mm'] ?? ''),
-            (string)($r['room_name'] ?? ''),
-            (string)($r['name_mm'] ?? ''),
-            (string)($r['name'] ?? ''),
-            (string)($r['category_mm'] ?? ''),
-            (string)($r['category'] ?? ''),
-            (string)($r['historical_period_mm'] ?? ''),
-            (string)($r['historical_period'] ?? ''),
-            (string)($r['discovery_period_mm'] ?? ''),
-            (string)($r['discovery_period'] ?? ''),
-            (string)($r['origin'] ?? ''),
-            (string)($r['length_mm'] ?? ''),
-            (string)($r['length'] ?? ''),
-            (string)($r['width_mm'] ?? ''),
-            (string)($r['width'] ?? ''),
-            (string)($r['height_mm'] ?? ''),
-            (string)($r['height'] ?? ''),
-            (string)($r['diameter_mm'] ?? ''),
-            (string)($r['diameter'] ?? ''),
-            (string)($r['weight_mm'] ?? ''),
-            (string)($r['weight'] ?? ''),
-            (string)($r['note_mm'] ?? ''),
-            (string)($r['note'] ?? ''),
-            (int)($r['photo_count'] ?? 0),
-        ]);
-    }
-    fclose($out);
-    exit;
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delete_unassigned') {
     csrf_check();
     $unassignedRows = $pdo->query('SELECT id, image_path FROM exhibits WHERE room_id IS NULL')->fetchAll(PDO::FETCH_ASSOC);
@@ -234,7 +147,6 @@ require __DIR__ . '/lib/_header.php';
             </form>
         <?php endif; ?>
         <a class="btn btn-outline-secondary" href="import_exhibits.php"><?= htmlspecialchars(t('ex.import')) ?></a>
-        <a class="btn btn-outline-success" href="exhibits.php?action=export_csv">Export CSV (စစ်ဆေးရန်)</a>
         <button type="button" class="btn btn-primary" onclick="openExhibitModal('<?= htmlspecialchars($addFormUrl, ENT_QUOTES) ?>', <?= htmlspecialchars(json_encode(t('form.create')), ENT_QUOTES) ?>)"><?= htmlspecialchars(t('ex.add')) ?></button>
     </div>
 </div>
